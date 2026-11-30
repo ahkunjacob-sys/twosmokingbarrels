@@ -1940,7 +1940,7 @@ html.d3 .t-deck .sleeve{visibility:hidden}
   words.forEach(function(w,i){ var s=document.createElement('span'); s.className='w'; s.setAttribute('aria-hidden','true'); s.style.setProperty('--i',i); s.textContent=w; el.appendChild(s); if(i<words.length-1) el.appendChild(document.createTextNode(' ')); });
 })();
 </script>
-<script>/* one scroll read per frame, shared by every scroll effect */ window.__Y=window.scrollY||0; addEventListener('scroll',function(){ window.__Y=window.scrollY; },{passive:true});
+<script>/* one scroll read per frame, shared by every scroll effect */ window.__Y=Math.max(0,window.scrollY||0); window.__YM=1e9; function __ym(){ window.__YM=document.documentElement.scrollHeight-innerHeight; } addEventListener('load',__ym); addEventListener('resize',__ym); if('ResizeObserver' in window) addEventListener('DOMContentLoaded',function(){ new ResizeObserver(function(){ setTimeout(__ym,50); }).observe(document.body); }); addEventListener('scroll',function(){ var y=window.scrollY, m=window.__YM; window.__Y=y<0?0:(y>m?m:y); },{passive:true}); /* ignore the rubber-band bounce at the ends of the page */
 window.__LITE=!!(window.matchMedia&&matchMedia('(hover:none),(pointer:coarse),(max-width:760px)').matches);</script>
 <script id="play-js">
 /* Hands-on layer. Everything here waits for the visitor: nothing makes a sound unless they drop the needle. */
@@ -2775,7 +2775,16 @@ window.__LITE=!!(window.matchMedia&&matchMedia('(hover:none),(pointer:coarse),(m
   } else {
     // phones: lean with the phone; until that is allowed, a finger dragged across the hero tilts it
     var base=null;
-    function ori(e){ if(e.beta==null) return; if(!base) base={b:e.beta,g:e.gamma}; aim(Math.max(-1,Math.min(1,(e.gamma-base.g)/25))*.5,Math.max(-1,Math.min(1,(e.beta-base.b)/25))*.5); }
+    // a hand is never still: smooth the sensor heavily, ignore small wobbles, and let the resting angle drift with the hand
+    var fg=null, fb=null, lastAx=0, lastAy=0;
+    function dz(v,z){ return Math.abs(v)<z?0:(v-Math.sign(v)*z); }
+    function ori(e){ if(e.beta==null) return;
+      if(fg===null){ fg=e.gamma; fb=e.beta; base={b:e.beta,g:e.gamma}; return; }
+      fg+=(e.gamma-fg)*.08; fb+=(e.beta-fb)*.08;
+      base.g+=(fg-base.g)*.004; base.b+=(fb-base.b)*.004;
+      var ax=Math.max(-1,Math.min(1,dz(fg-base.g,5)/22))*.5, ay=Math.max(-1,Math.min(1,dz(fb-base.b,5)/22))*.5;
+      ax=Math.round(ax*40)/40; ay=Math.round(ay*40)/40;
+      if(ax===lastAx&&ay===lastAy) return; lastAx=ax; lastAy=ay; aim(ax,ay); }
     function listen(){ window.addEventListener('deviceorientation',ori,{passive:true}); }
     if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
       hero.addEventListener('touchend',function once(){ hero.removeEventListener('touchend',once); DeviceOrientationEvent.requestPermission().then(function(s){ if(s==='granted') listen(); }).catch(function(){}); });
