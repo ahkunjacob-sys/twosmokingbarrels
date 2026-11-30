@@ -2786,9 +2786,8 @@ window.__LITE=!!(window.matchMedia&&matchMedia('(hover:none),(pointer:coarse),(m
       ax=Math.round(ax*40)/40; ay=Math.round(ay*40)/40;
       if(ax===lastAx&&ay===lastAy) return; lastAx=ax; lastAy=ay; aim(ax,ay); }
     function listen(){ window.addEventListener('deviceorientation',ori,{passive:true}); }
-    if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
-      hero.addEventListener('touchend',function once(){ hero.removeEventListener('touchend',once); DeviceOrientationEvent.requestPermission().then(function(s){ if(s==='granted') listen(); }).catch(function(){}); });
-    } else if(window.DeviceOrientationEvent) listen();
+    // iPhones only give motion after a permission pop-up, so there the title leans with your finger instead
+    if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission!=='function') listen();
     var t0=null;
     hero.addEventListener('touchstart',function(e){ var t=e.touches[0]; t0={x:t.clientX,y:t.clientY}; },{passive:true});
     hero.addEventListener('touchmove',function(e){ if(!t0) return; var t=e.touches[0]; aim(Math.max(-.5,Math.min(.5,(t.clientX-t0.x)/innerWidth)),0); },{passive:true});
