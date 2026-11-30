@@ -856,7 +856,7 @@ html.film .tc{background:#F0EEE9;color:#111}
 @keyframes seatwait{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 
 /* rolling end credits */
-.roll{position:relative;height:240vh;background:#111;color:#F0EEE9}
+.roll{position:relative;height:360vh;background:#111;color:#F0EEE9}
 .roll-stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:flex;justify-content:center}
 .roll-stick::before,.roll-stick::after{content:"";position:absolute;left:0;right:0;height:22%;z-index:2;pointer-events:none}
 .roll-stick::before{top:0;background:linear-gradient(#111,rgba(17,17,17,0))}
@@ -874,6 +874,8 @@ html.film .tc{background:#F0EEE9;color:#111}
 .r-you a:hover{border-bottom-style:solid}
 .r-end{font-weight:900;font-size:clamp(28px,4vw,44px);letter-spacing:-0.03em;margin:0}
 .r-end i{display:inline-block;width:.42em;height:.42em;border-radius:50%;background:var(--red);vertical-align:.05em;margin-left:.18em}
+.dust{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:1}
+@media (prefers-reduced-motion:reduce){ .dust{position:static;transform:none;display:block;margin:12vh auto 0} }
 @media (prefers-reduced-motion:reduce){ .roll{height:auto} .roll-stick{position:static;height:auto} .roll-list{position:static;margin-inline:auto;transform:none!important} .roll-stick::before,.roll-stick::after{display:none} }
 
 /* viewfinder frame lines in the lightbox */
@@ -1418,8 +1420,9 @@ html.film .filmfx{display:block}
   </section>
   <section class="roll" id="credits" aria-label="Credits">
     <div class="roll-stick">
+      <canvas class="dust" id="dust" aria-hidden="true"></canvas>
       <div class="roll-list">
-        <p class="r-pre">Two Smoking Barrels presents</p>
+        <p class="vh">Two Smoking Barrels presents</p>
         <p class="r-big">Picture <em>+</em> sound,<br>made together.</p>
         <div class="r-grp"><h3>Founded by</h3><div class="r-row"><span>Director</span><span>Roddick Vincent</span></div><div class="r-row"><span>Composer</span><span>Ricky Reji</span></div></div>
         <div class="r-grp" id="roll-cast"><h3>The members</h3></div>
@@ -2113,6 +2116,8 @@ html.film .filmfx{display:block}
   window.addEventListener('scroll',function(){ rawY=window.scrollY; wake(); },{passive:true});
   window.addEventListener('resize',function(){ measure(); wake(); },{passive:true});
   window.addEventListener('load',function(){ measure(); wake(); });
+  // anything that changes the page height (late images, fonts, opened cards) re-measures, so scroll positions stay true
+  if('ResizeObserver' in window){ var rmT=0; new ResizeObserver(function(){ clearTimeout(rmT); rmT=setTimeout(function(){ measure(); wake(); },120); }).observe(document.body); }
 
   /* ---------- 1. film strip progress bar ---------- */
   var bar=document.createElement('div'); bar.className='reelbar'; bar.setAttribute('aria-hidden','true'); document.body.appendChild(bar);
@@ -2256,11 +2261,47 @@ html.film .filmfx{display:block}
       $$('.wall .member:not(.open)').forEach(function(m){ var n=$('.m-name strong',m), r=$('.m-name span',m); if(n) html+='<div class="r-row"><span>'+(r?r.textContent:'')+'</span><span>'+n.textContent+'</span></div>'; });
       cast.insertAdjacentHTML('beforeend',html); }
     var nx=$('#member-next'), you=$('#roll-you-n',roll); if(nx&&you) you.textContent=nx.textContent;
+    /* the logo, made of dust: it holds, then blows away left to right as you scroll, and reforms when you scroll back */
+    var cv=$('#dust',roll), cx=cv&&cv.getContext&&cv.getContext('2d'), P=null, W=0, Hh=0, lastP=-1, DPR=Math.min(2,window.devicePixelRatio||1);
+    function rnd(i){ var x=Math.sin(i*12.9898+78.233)*43758.5453; return x-Math.floor(x); }
+    function build(){
+      if(!cx) return;
+      var small=innerWidth<700; W=Math.round(Math.min(small?innerWidth*.82:560,560)); Hh=Math.round(W*257/379);
+      cv.width=Math.round((W+260)*DPR); cv.height=Math.round((Hh+260)*DPR); cv.style.width=(W+260)+'px'; cv.style.height=(Hh+260)+'px';
+      var k=W/379, step=small?3.6:4.6, R=128.5*k, ax=128.5*k, bx=250*k, cy=128.5*k, cols=['#F0EEE9','#E2231A','#3a0d0b'], pts=[[],[],[]], i=0;
+      for(var y=0;y<Hh;y+=step) for(var x=0;x<W;x+=step){
+        var px=x+step/2, py=y+step/2, inA=(px-ax)*(px-ax)+(py-cy)*(py-cy)<=R*R, inB=(px-bx)*(px-bx)+(py-cy)*(py-cy)<=R*R;
+        if(!inA&&!inB) continue; var c=inA&&inB?2:inA?0:1, r1=rnd(++i), r2=rnd(i+.37), r3=rnd(i+.71);
+        pts[c].push({x:px,y:py,t:.04+.58*(px/W)+.22*r1,vx:90+r2*260,vy:-(30+r3*200),w:(r1-.5)*6,s:step});
+      }
+      P={pts:pts,cols:cols};
+    }
+    function draw(p){
+      if(!P) return; if(Math.abs(p-lastP)<.0005) return; lastP=p;
+      cx.setTransform(DPR,0,0,DPR,0,0); cx.clearRect(0,0,W+260,Hh+260); cx.translate(130,130);
+      // the part the wind has not reached yet stays a clean vector logo
+      var k=W/379, R=128.5*k, xc=p<=0?-1:(p-.04)/.58*W;
+      cx.save(); cx.beginPath(); cx.rect(Math.max(0,xc),-10,W+20,Hh+20); cx.clip();
+      cx.fillStyle=P.cols[0]; cx.beginPath(); cx.arc(128.5*k,128.5*k,R,0,7); cx.fill(); cx.fillStyle=P.cols[1]; cx.beginPath(); cx.arc(250*k,128.5*k,R,0,7); cx.fill();
+      cx.beginPath(); cx.arc(128.5*k,128.5*k,R,0,7); cx.clip(); cx.fillStyle=P.cols[2]; cx.beginPath(); cx.arc(250*k,128.5*k,R,0,7); cx.fill(); cx.restore();
+      if(p<=0) return;
+      for(var c=0;c<3;c++){ cx.fillStyle=P.cols[c]; var a=P.pts[c];
+        for(var j=0;j<a.length;j++){ var q=a[j]; if(q.x-q.s/2>=xc) continue; var l=(p-q.t)/.3;
+          if(l<=0){ cx.globalAlpha=1; cx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s+.4,q.s+.4); continue; }
+          if(l>=1) continue; var e=l*l, z=q.s*(1-l*.7);
+          cx.globalAlpha=1-l; cx.fillRect(q.x+q.vx*e+Math.sin(l*6+q.w)*q.w*3-z/2,q.y+q.vy*e-z/2,z,z);
+        }
+      }
+      cx.globalAlpha=1;
+    }
+    build(); draw(0);
     if(RM) return;
-    var top=0,H=1,LH=1;
-    subs.push({measure:function(){ var b=roll.getBoundingClientRect(); top=b.top+S.y; H=roll.offsetHeight-S.vh; LH=list.offsetHeight; },frame:function(){
+    var top=0,H=1,LH=1,bw=innerWidth;
+    subs.push({measure:function(){ var b=roll.getBoundingClientRect(); top=b.top+S.y; H=roll.offsetHeight-S.vh; LH=list.offsetHeight; if(Math.abs(innerWidth-bw)>40){ bw=innerWidth; build(); lastP=-1; } },frame:function(){
       if(S.y<top-S.vh||S.y>top+H+S.vh) return false;
-      var p=clamp((S.y-top)/Math.max(1,H),0,1), y=S.vh*.9-(S.vh*.9+LH-S.vh*.55)*p;
+      var p=clamp((S.y-top)/Math.max(1,H),0,1);
+      draw(clamp((p-.02)/.3,0,1)*1.16);
+      var q=clamp((p-.24)/.76,0,1), y=S.vh*.95-(S.vh*.95+LH-S.vh*.55)*q;
       list.style.transform='translate3d(0,'+y.toFixed(1)+'px,0)'; return false;
     }});
   })();
