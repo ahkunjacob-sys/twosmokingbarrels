@@ -997,7 +997,7 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 .tt-ring{position:relative;transform-style:preserve-3d;will-change:transform}
 .tt-slot{position:absolute;left:0;top:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fbfaf7;border-radius:20px;padding:clamp(14px,2vw,22px);box-shadow:0 50px 90px -40px rgba(0,0,0,.45),0 18px 30px -18px rgba(0,0,0,.2),0 0 0 1px rgba(17,17,17,.06)}
 .tt-slot::after{content:"";position:absolute;left:8%;right:8%;bottom:-46px;height:30px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.22),rgba(0,0,0,0));pointer-events:none}
-.tt-slot:has(#ph-card){background:#111;padding:0;overflow:hidden}
+.tt-slot:has(#ph-card){background:#111;padding:0}
 .tt-slot:has(#ph-card) #ph-card{border-radius:20px}
 .tt-slot .work-art,.tt-slot .open-box{border-radius:12px}
 .tt-slot .filmstrip{border-radius:8px;overflow:hidden}
@@ -1790,8 +1790,12 @@ html.d3 .t-deck .sleeve{visibility:hidden}
       var n=bars.length, usable=Math.floor(data.length*.7);
       for(var i=0;i<n;i++){ var lo=Math.floor(Math.pow(i/n,1.6)*usable), hi=Math.max(lo+1,Math.floor(Math.pow((i+1)/n,1.6)*usable)), m=0; for(var k=lo;k<hi;k++) m=Math.max(m,data[k]); var hh=hs[i]||1; bars[i].style.transform='scaleY('+(Math.max(8,Math.min(100,m/255*115))/100/hh).toFixed(3)+')'; }
     }
+    // the card glows red with the beat (low end of the track)
+    if(an&&!a.paused){ var lo2=0; for(var q=1;q<9;q++) lo2+=data[q]; lo2=lo2/8/255; glowV=glowV*.6+lo2*.4; var gl=card.closest('.tt-slot')||card, g=Math.max(0,(glowV-.35)/.65);
+      gl.style.boxShadow='0 0 '+(24+g*110).toFixed(0)+'px '+(g*14).toFixed(0)+'px rgba(226,35,26,'+(.15+g*.7).toFixed(2)+'), 0 50px 90px -40px rgba(0,0,0,.5)'; }
     if(!a.paused) raf=requestAnimationFrame(loop);
   }
+  var glowV=0;
   function play(){
     setupAnalyser(); if(ctx&&ctx.state==='suspended') ctx.resume();
     if(a.ended) a.currentTime=0;
@@ -1799,7 +1803,7 @@ html.d3 .t-deck .sleeve{visibility:hidden}
   }
   function toggle(){ if(a.paused) play(); else a.pause(); }
   a.addEventListener('play',function(){ setUI(true); if(!raf) raf=requestAnimationFrame(loop); });
-  a.addEventListener('pause',function(){ setUI(false); bars.forEach(function(b){ b.style.transform=''; }); paint(); });
+  a.addEventListener('pause',function(){ setUI(false); bars.forEach(function(b){ b.style.transform=''; }); var gl=card.closest('.tt-slot')||card; gl.style.transition='box-shadow .6s'; gl.style.boxShadow=''; setTimeout(function(){ gl.style.transition=''; },650); paint(); });
   a.addEventListener('ended',function(){ a.currentTime=0; setUI(false); lbl.textContent='Play again'; paint(); });
   a.addEventListener('loadedmetadata',paint);
   btn.addEventListener('click',function(e){ e.stopPropagation(); toggle(); });
