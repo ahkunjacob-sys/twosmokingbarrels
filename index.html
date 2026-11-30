@@ -1060,29 +1060,28 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 <style id="admit-css">
 /* DIRT card: the misty field inside the title, with an Admit one stub that tears to red; tapping it goes into the film.
    Built from plain blocks (flex, solid backgrounds, an SVG title) so it draws the same in every browser inside the 3D turntable. */
-.work-card.admit{position:relative;display:flex!important;flex-direction:row!important;align-items:stretch;gap:0!important;padding:0!important;width:100%;color:#111!important;text-decoration:none;border-radius:16px;box-shadow:0 50px 90px -40px rgba(0,0,0,.9),0 18px 30px -18px rgba(0,0,0,.4);-webkit-tap-highlight-color:transparent;background:none}
+.work-card.admit{position:relative;display:block!important;padding:0 56px 0 0!important;width:100%;color:#111!important;text-decoration:none;background:#F0EEE9!important;border-radius:16px;box-shadow:0 50px 90px -40px rgba(0,0,0,.9),0 18px 30px -18px rgba(0,0,0,.4);-webkit-tap-highlight-color:transparent}
 .work-card.admit:focus-visible{outline:3px solid var(--red);outline-offset:6px}
-.ad-main{display:block;flex:1 1 auto;min-width:0;background:#F0EEE9;color:#111;border-radius:16px 0 0 16px;padding:20px 20px 18px}
-.ad-cut{display:block;width:100%;height:auto;font:900 160px/1 var(--sans);letter-spacing:-11px;overflow:visible}
-.ad-img{transition:transform 2.6s cubic-bezier(.23,1,.32,1)}
-.work-card.admit:hover .ad-img,.tt-slot.front .work-card.admit .ad-img{transform:translate(-80px,40px)}
+.ad-main{display:block;padding:20px 20px 18px;color:#111}
+.ad-cut{display:block;width:88%;max-width:340px;height:auto;margin:0 0 2px}
 .ad-by{display:block;margin-top:12px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#E2231A;font-weight:700}
 .ad-line{display:block;margin-top:4px;font-size:15px;line-height:1.45;max-width:32ch;color:#111}
-.ad-facts{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #d6d1c6;font-size:12px;color:#5b5853}
+.ad-facts{display:block;margin-top:12px;padding-top:10px;border-top:1px solid #d6d1c6;font-size:12px;line-height:1.9;color:#5b5853}
+.ad-facts > span{display:inline-block;margin-right:14px}
 .ad-facts b{color:#111}
-.ad-fest{display:inline-flex;align-items:center;gap:6px;color:#111;font-weight:600}
-.ad-fest i{width:7px;height:7px;border-radius:50%;background:#E2231A}
-.ad-stub{position:relative;flex:0 0 54px;width:54px;display:flex;align-items:center;justify-content:center;background:#F0EEE9;color:#111;border-left:2px dashed #b9b3a6;border-radius:0 16px 16px 0}
+.ad-fest{color:#111;font-weight:600}
+.ad-fest i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#E2231A;margin-right:6px;vertical-align:1px}
+.ad-stub{position:absolute;top:0;right:0;bottom:0;width:56px;background:#F0EEE9;color:#111;border-left:2px dashed #b9b3a6;border-radius:0 16px 16px 0}
 .ad-stub::before,.ad-stub::after{content:"";position:absolute;z-index:2;left:-11px;width:20px;height:20px;border-radius:50%;background:#1a1a1a}
 .ad-stub::before{top:-10px}.ad-stub::after{bottom:-10px}
-.ad-adm,.ad-tear > span{writing-mode:vertical-rl;transform:rotate(180deg);font:800 11px var(--sans);letter-spacing:.22em;text-transform:uppercase;white-space:nowrap}
+.ad-adm,.ad-tear > span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);font:800 11px var(--sans);letter-spacing:.22em;text-transform:uppercase;white-space:nowrap}
 .ad-adm em{font-style:normal;color:#E2231A}
-.ad-tear{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:0 16px 16px 0;background:#E2231A;color:#111;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:height .45s cubic-bezier(.77,0,.175,1)}
+.ad-tear{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:0 16px 16px 0;background:#E2231A;color:#111;overflow:hidden;transition:height .45s cubic-bezier(.77,0,.175,1)}
 .work-card.admit:hover .ad-tear,.work-card.admit:focus-visible .ad-tear{height:100%}
 @media (hover:none){ .ad-tear{height:100%} }
 .tt-slot.adm-slot{background:none!important;padding:0!important;box-shadow:none!important}
 @media (max-width:600px){ .ad-main{padding:16px 16px 14px} .ad-line{font-size:14px} }
-@media (prefers-reduced-motion:reduce){ .ad-img,.ad-tear{transition:none} }
+@media (prefers-reduced-motion:reduce){ .ad-tear{transition:none} }
 </style>
 <style id="ttflat-css">
 .tt-flat .tt-stick{perspective:none}
@@ -1348,10 +1347,7 @@ html.d3 .t-deck .sleeve{visibility:hidden}
       <div class="work-grid">
         <a class="work-card dirt admit" href="/dirt/" aria-label="DIRT, a short film by Roddick Vincent. Admit one: enter the film">
           <span class="ad-main">
-            <svg class="ad-cut" viewBox="0 0 470 150" role="presentation" aria-hidden="true">
-              <defs><pattern id="ad-pat" patternUnits="userSpaceOnUse" width="470" height="150"><image class="ad-img" href="still-1-g.jpg" x="-60" y="-120" width="700" height="278" preserveAspectRatio="xMidYMid slice"/></pattern></defs>
-              <text x="-4" y="132" fill="#5f5c56">DIRT</text><text x="-4" y="132" fill="url(#ad-pat)">DIRT</text>
-            </svg>
+            <img class="ad-cut" src="dirt-title.png" width="668" height="233" alt="" decoding="async">
             <span class="ad-by">A film by Roddick Vincent</span>
             <span class="ad-line">In rural Wayanad, a boy pushed down one too many times fights back with a fistful of dirt.</span>
             <span class="ad-facts"><span><b>8 min 12 s</b></span><span><b>Malayalam</b></span><span>Music <b>Ricky Reji</b></span><span class="ad-fest"><i aria-hidden="true"></i>Festival circuit</span></span>
