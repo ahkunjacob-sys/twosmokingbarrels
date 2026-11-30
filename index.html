@@ -856,7 +856,7 @@ html.film .tc{background:#F0EEE9;color:#111}
 @keyframes seatwait{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 
 /* rolling end credits */
-.roll{position:relative;height:360vh;background:#111;color:#F0EEE9}
+.roll{position:relative;height:340vh;background:#111;color:#F0EEE9}
 .roll-stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:flex;justify-content:center}
 .roll-stick::before,.roll-stick::after{content:"";position:absolute;left:0;right:0;height:22%;z-index:2;pointer-events:none}
 .roll-stick::before{top:0;background:linear-gradient(#111,rgba(17,17,17,0))}
@@ -874,8 +874,10 @@ html.film .tc{background:#F0EEE9;color:#111}
 .r-you a:hover{border-bottom-style:solid}
 .r-end{font-weight:900;font-size:clamp(28px,4vw,44px);letter-spacing:-0.03em;margin:0}
 .r-end i{display:inline-block;width:.42em;height:.42em;border-radius:50%;background:var(--red);vertical-align:.05em;margin-left:.18em}
-.dust{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:1}
-@media (prefers-reduced-motion:reduce){ .dust{position:static;transform:none;display:block;margin:12vh auto 0} }
+.dust-wrap{position:relative;height:var(--dh,380px);margin-bottom:24px}
+.dust{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:pan-y;cursor:crosshair}
+.dust-hint{position:absolute;left:0;right:0;bottom:-34px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:color-mix(in srgb,#F0EEE9 45%,transparent);pointer-events:none}
+@media (hover:none){ .dust-hint .k-desk{display:none} } @media (hover:hover){ .dust-hint .k-touch{display:none} }
 @media (prefers-reduced-motion:reduce){ .roll{height:auto} .roll-stick{position:static;height:auto} .roll-list{position:static;margin-inline:auto;transform:none!important} .roll-stick::before,.roll-stick::after{display:none} }
 
 /* viewfinder frame lines in the lightbox */
@@ -1420,8 +1422,8 @@ html.film .filmfx{display:block}
   </section>
   <section class="roll" id="credits" aria-label="Credits">
     <div class="roll-stick">
-      <canvas class="dust" id="dust" aria-hidden="true"></canvas>
       <div class="roll-list">
+        <div class="dust-wrap" aria-hidden="true"><canvas class="dust" id="dust"></canvas><span class="dust-hint"><span class="k-desk">Move through it</span><span class="k-touch">Touch it</span></span></div>
         <p class="vh">Two Smoking Barrels presents</p>
         <p class="r-big">Picture <em>+</em> sound,<br>made together.</p>
         <div class="r-grp"><h3>Founded by</h3><div class="r-row"><span>Director</span><span>Roddick Vincent</span></div><div class="r-row"><span>Composer</span><span>Ricky Reji</span></div></div>
@@ -2261,47 +2263,58 @@ html.film .filmfx{display:block}
       $$('.wall .member:not(.open)').forEach(function(m){ var n=$('.m-name strong',m), r=$('.m-name span',m); if(n) html+='<div class="r-row"><span>'+(r?r.textContent:'')+'</span><span>'+n.textContent+'</span></div>'; });
       cast.insertAdjacentHTML('beforeend',html); }
     var nx=$('#member-next'), you=$('#roll-you-n',roll); if(nx&&you) you.textContent=nx.textContent;
-    /* the logo, made of dust: it holds, then blows away left to right as you scroll, and reforms when you scroll back */
-    var cv=$('#dust',roll), cx=cv&&cv.getContext&&cv.getContext('2d'), P=null, W=0, Hh=0, lastP=-1, DPR=Math.min(2,window.devicePixelRatio||1);
+    /* the logo is made of a few thousand particles: move through it and they scatter, then drift home */
+    var cv=$('#dust',roll), dw=cv&&cv.parentNode, cx=cv&&cv.getContext&&cv.getContext('2d'), DPR=Math.min(2,window.devicePixelRatio||1);
+    var pts=[], W=0, Hh=0, PAD=150, mx=-9999, my=-9999, pin=false, live=false, draf=0, still=0, inView=false;
+    var cols=['#F0EEE9','#E2231A','#5a1410'];
     function rnd(i){ var x=Math.sin(i*12.9898+78.233)*43758.5453; return x-Math.floor(x); }
     function build(){
       if(!cx) return;
-      var small=innerWidth<700; W=Math.round(Math.min(small?innerWidth*.82:560,560)); Hh=Math.round(W*257/379);
-      cv.width=Math.round((W+260)*DPR); cv.height=Math.round((Hh+260)*DPR); cv.style.width=(W+260)+'px'; cv.style.height=(Hh+260)+'px';
-      var k=W/379, step=small?3.6:4.6, R=128.5*k, ax=128.5*k, bx=250*k, cy=128.5*k, cols=['#F0EEE9','#E2231A','#3a0d0b'], pts=[[],[],[]], i=0;
-      for(var y=0;y<Hh;y+=step) for(var x=0;x<W;x+=step){
-        var px=x+step/2, py=y+step/2, inA=(px-ax)*(px-ax)+(py-cy)*(py-cy)<=R*R, inB=(px-bx)*(px-bx)+(py-cy)*(py-cy)<=R*R;
-        if(!inA&&!inB) continue; var c=inA&&inB?2:inA?0:1, r1=rnd(++i), r2=rnd(i+.37), r3=rnd(i+.71);
-        pts[c].push({x:px,y:py,t:.04+.58*(px/W)+.22*r1,vx:90+r2*260,vy:-(30+r3*200),w:(r1-.5)*6,s:step});
+      var small=innerWidth<700; W=Math.round(Math.min(small?innerWidth*.8:540,540)); Hh=Math.round(W*257/379);
+      cv.width=Math.round((W+PAD*2)*DPR); cv.height=Math.round((Hh+PAD*2)*DPR); cv.style.width=(W+PAD*2)+'px'; cv.style.height=(Hh+PAD*2)+'px';
+      dw.style.setProperty('--dh',Hh+'px');
+      var k=W/379, step=small?4.2:5.4, R=128.5*k, ax=128.5*k, bx=250*k, cy=128.5*k, i=0; pts=[];
+      for(var y=step/2;y<Hh;y+=step) for(var x=step/2;x<W;x+=step){
+        var inA=(x-ax)*(x-ax)+(y-cy)*(y-cy)<=R*R, inB=(x-bx)*(x-bx)+(y-cy)*(y-cy)<=R*R; if(!inA&&!inB) continue; i++;
+        var jx=(rnd(i)-.5)*step*.5, jy=(rnd(i+.5)-.5)*step*.5;
+        pts.push({hx:x+jx+PAD,hy:y+jy+PAD,x:x+jx+PAD,y:y+jy+PAD,vx:0,vy:0,c:inA&&inB?2:inA?0:1,s:step*(.55+rnd(i+.3)*.35),m:.6+rnd(i+.9)*.8});
       }
-      P={pts:pts,cols:cols};
+      draw();
     }
-    function draw(p){
-      if(!P) return; if(Math.abs(p-lastP)<.0005) return; lastP=p;
-      cx.setTransform(DPR,0,0,DPR,0,0); cx.clearRect(0,0,W+260,Hh+260); cx.translate(130,130);
-      // the part the wind has not reached yet stays a clean vector logo
-      var k=W/379, R=128.5*k, xc=p<=0?-1:(p-.04)/.58*W;
-      cx.save(); cx.beginPath(); cx.rect(Math.max(0,xc),-10,W+20,Hh+20); cx.clip();
-      cx.fillStyle=P.cols[0]; cx.beginPath(); cx.arc(128.5*k,128.5*k,R,0,7); cx.fill(); cx.fillStyle=P.cols[1]; cx.beginPath(); cx.arc(250*k,128.5*k,R,0,7); cx.fill();
-      cx.beginPath(); cx.arc(128.5*k,128.5*k,R,0,7); cx.clip(); cx.fillStyle=P.cols[2]; cx.beginPath(); cx.arc(250*k,128.5*k,R,0,7); cx.fill(); cx.restore();
-      if(p<=0) return;
-      for(var c=0;c<3;c++){ cx.fillStyle=P.cols[c]; var a=P.pts[c];
-        for(var j=0;j<a.length;j++){ var q=a[j]; if(q.x-q.s/2>=xc) continue; var l=(p-q.t)/.3;
-          if(l<=0){ cx.globalAlpha=1; cx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s+.4,q.s+.4); continue; }
-          if(l>=1) continue; var e=l*l, z=q.s*(1-l*.7);
-          cx.globalAlpha=1-l; cx.fillRect(q.x+q.vx*e+Math.sin(l*6+q.w)*q.w*3-z/2,q.y+q.vy*e-z/2,z,z);
-        }
+    function draw(){
+      cx.setTransform(DPR,0,0,DPR,0,0); cx.clearRect(0,0,W+PAD*2,Hh+PAD*2);
+      for(var c=0;c<3;c++){ cx.fillStyle=cols[c]; for(var j=0;j<pts.length;j++){ var q=pts[j]; if(q.c!==c) continue; cx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s); } }
+    }
+    function step(){
+      draf=0; var moving=0, R=small()?70:95, R2=R*R;
+      for(var j=0;j<pts.length;j++){ var q=pts[j];
+        if(pin){ var dx=q.x-mx, dy=q.y-my, d2=dx*dx+dy*dy; if(d2<R2){ var d=Math.sqrt(d2)||1, f=(1-d/R)*7/q.m; q.vx+=dx/d*f+(rnd(j+mx)-.5)*1.4; q.vy+=dy/d*f+(rnd(j+my)-.5)*1.4; } }
+        q.vx+=(q.hx-q.x)*.028; q.vy+=(q.hy-q.y)*.028; q.vx*=.9; q.vy*=.9; q.x+=q.vx; q.y+=q.vy;
+        if(Math.abs(q.vx)+Math.abs(q.vy)>.02||Math.abs(q.hx-q.x)+Math.abs(q.hy-q.y)>.2) moving++; else { q.x=q.hx; q.y=q.hy; q.vx=q.vy=0; }
       }
-      cx.globalAlpha=1;
+      draw();
+      if((moving||pin)&&inView) draf=requestAnimationFrame(step);
     }
-    build(); draw(0);
+    function small(){ return innerWidth<700; }
+    function go(){ if(!draf) draf=requestAnimationFrame(step); }
+    function at(x,y){ var r=cv.getBoundingClientRect(); mx=(x-r.left)*(W+PAD*2)/r.width; my=(y-r.top)*(Hh+PAD*2)/r.height; }
+    function burst(x,y){ at(x,y); pts.forEach(function(q,j){ var dx=q.x-mx, dy=q.y-my, d=Math.sqrt(dx*dx+dy*dy)||1, f=Math.max(0,1-d/(W*.9))*26/q.m; q.vx+=dx/d*f+(rnd(j)-.5)*6; q.vy+=dy/d*f+(rnd(j+.4)-.5)*6; }); go(); }
+    if(cx){
+      cv.addEventListener('pointermove',function(e){ if(e.pointerType!=='mouse') return; at(e.clientX,e.clientY); pin=true; go(); });
+      cv.addEventListener('pointerleave',function(){ pin=false; mx=my=-9999; go(); });
+      cv.addEventListener('click',function(e){ burst(e.clientX,e.clientY); });
+      cv.addEventListener('touchstart',function(e){ var t=e.touches[0]; at(t.clientX,t.clientY); pin=true; go(); },{passive:true});
+      cv.addEventListener('touchmove',function(e){ var t=e.touches[0]; at(t.clientX,t.clientY); pin=true; go(); },{passive:true});
+      cv.addEventListener('touchend',function(){ pin=false; mx=my=-9999; go(); },{passive:true});
+      if('IntersectionObserver' in window) new IntersectionObserver(function(es){ inView=es[0].isIntersecting; if(inView) go(); },{rootMargin:'80px'}).observe(cv); else inView=true;
+      build();
+    }
     if(RM) return;
-    var top=0,H=1,LH=1,bw=innerWidth;
-    subs.push({measure:function(){ var b=roll.getBoundingClientRect(); top=b.top+S.y; H=roll.offsetHeight-S.vh; LH=list.offsetHeight; if(Math.abs(innerWidth-bw)>40){ bw=innerWidth; build(); lastP=-1; } },frame:function(){
+    var top=0,H=1,LH=1,bw=innerWidth,y0=0;
+    subs.push({measure:function(){ var b=roll.getBoundingClientRect(); top=b.top+S.y; H=roll.offsetHeight-S.vh; LH=list.offsetHeight; if(Math.abs(innerWidth-bw)>40){ bw=innerWidth; build(); }
+        var pt=parseFloat(getComputedStyle(list).paddingTop)||0; y0=S.vh/2-(pt+Hh/2); },frame:function(){
       if(S.y<top-S.vh||S.y>top+H+S.vh) return false;
-      var p=clamp((S.y-top)/Math.max(1,H),0,1);
-      draw(clamp((p-.02)/.3,0,1)*1.16);
-      var q=clamp((p-.24)/.76,0,1), y=S.vh*.95-(S.vh*.95+LH-S.vh*.55)*q;
+      var p=clamp((S.y-top)/Math.max(1,H),0,1), q=clamp((p-.16)/.84,0,1), y=y0-(y0-(S.vh*.5-LH))*q;
       list.style.transform='translate3d(0,'+y.toFixed(1)+'px,0)'; return false;
     }});
   })();
