@@ -977,6 +977,16 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 .work-card.track:hover .sleeve3d,.work-card.track.playing .sleeve3d,.work-card.track.live .sleeve3d,.work-card.track.dragging .sleeve3d{transform:rotateY(-58deg)}
 @media (prefers-reduced-motion:reduce){ .sleeve3d{transition:none} }
 </style>
+<style id="depth2-css">
+/* 9. member cards are solid: they lean towards you and turn over with visible edges */
+.m-inner{transform:rotateX(var(--mtx,0deg)) rotateY(calc(var(--mty,0deg) + var(--flip,0deg)))!important}
+.member.flipped .m-inner{--flip:180deg}
+.member.flip .m-front{transform:translateZ(5px)}
+.member.flip .m-back{transform:rotateY(180deg) translateZ(5px)}
+.m-slice{grid-area:1/1;background:#7d100b;pointer-events:none}
+.member.flip:hover .m-inner{box-shadow:none}
+.member.flip:hover .m-front{box-shadow:6px 6px 0 var(--red)}
+</style>
 </head>
 <body>
 
@@ -2323,79 +2333,97 @@ html.d3 .t-deck .sleeve{visibility:hidden}
       $$('.wall .member:not(.open)').forEach(function(m){ var n=$('.m-name strong',m), r=$('.m-name span',m); if(n) html+='<div class="r-row"><span>'+(r?r.textContent:'')+'</span><span>'+n.textContent+'</span></div>'; });
       cast.insertAdjacentHTML('beforeend',html); }
     var nx=$('#member-next'), you=$('#roll-you-n',roll); if(nx&&you) you.textContent=nx.textContent;
-    /* the logo is made of a few thousand particles: move through it and they scatter, then drift home */
+    /* the logo is 100,000 particles in 3D: the two circles sit at different depths, moving through pushes particles
+       towards and away from you, dragging turns the whole cloud, and it all drifts home */
     var cv=$('#dust',roll), dw=cv&&cv.parentNode, cx=cv&&cv.getContext&&cv.getContext('2d'), DPR=1;
-    var settled=true, lastMove=0, W=0, Hh=0, PAD=150, mx=-9999, my=-9999, pin=false, live=false, draf=0, still=0, inView=false;
-    var cols=['#F0EEE9','#E2231A','#5a1410'];
+    var settled=true, lastMove=0, W=0, Hh=0, PAD=150, mx=-9999, my=-9999, pin=false, draf=0, inView=false;
+    var rY=0,rX=0,vY=0,vX=0,drag=null,F=900,CXP=0,CYP=0;
     function rnd(i){ var x=Math.sin(i*12.9898+78.233)*43758.5453; return x-Math.floor(x); }
+    var N=0,HX,HY,HZ,X,Y,Z,VX,VY,VZ,PX,PY,M,C,SZ,JIT,CW=0,CH=0,img=null,buf=null;
     function build(){
       if(!cx) return;
       var small=innerWidth<700; DPR=Math.min(2,window.devicePixelRatio||1); W=Math.round(Math.min(small?innerWidth*.8:540,540)); Hh=Math.round(W*257/379);
       cv.width=Math.round((W+PAD*2)*DPR); cv.height=Math.round((Hh+PAD*2)*DPR); cv.style.width=(W+PAD*2)+'px'; cv.style.height=(Hh+PAD*2)+'px';
-      dw.style.setProperty('--dh',Hh+'px');
-      var k=W/379, R=128.5*k, ax=128.5*k, bx=250*k, cy=128.5*k, i=0, TARGET=100000;
+      dw.style.setProperty('--dh',Hh+'px'); CXP=PAD+W/2; CYP=PAD+Hh/2; F=W*1.7;
+      var k=W/379, R=128.5*k, ax=128.5*k, bx=250*k, cy=128.5*k, i=0, TARGET=100000, ZS=W*.03;
       function inside(x,y){ return (x-ax)*(x-ax)+(y-cy)*(y-cy)<=R*R||(x-bx)*(x-bx)+(y-cy)*(y-cy)<=R*R; }
-      // pick the grid spacing that gives at least TARGET particles
       var step=4, n=0; for(var it=0;it<4;it++){ n=0; for(var y=step/2;y<Hh;y+=step) for(var x=step/2;x<W;x+=step) if(inside(x,y)) n++; step*=Math.sqrt(n/TARGET); }
       for(;;){ n=0; for(var y=step/2;y<Hh;y+=step) for(var x=step/2;x<W;x+=step) if(inside(x,y)) n++; if(n>=TARGET) break; step*=.99; }
-      var list2=[];
+      N=n; HX=new Float32Array(N); HY=new Float32Array(N); HZ=new Float32Array(N); X=new Float32Array(N); Y=new Float32Array(N); Z=new Float32Array(N);
+      VX=new Float32Array(N); VY=new Float32Array(N); VZ=new Float32Array(N); PX=new Float32Array(N); PY=new Float32Array(N); M=new Float32Array(N); C=new Uint8Array(N); SZ=new Uint8Array(N); JIT=new Float32Array(N);
+      var sp=step*DPR, j=0;
       for(var y=step/2;y<Hh;y+=step) for(var x=step/2;x<W;x+=step){
         var inA=(x-ax)*(x-ax)+(y-cy)*(y-cy)<=R*R, inB=(x-bx)*(x-bx)+(y-cy)*(y-cy)<=R*R; if(!inA&&!inB) continue; i++;
-        list2.push([x+(rnd(i)-.5)*step*.5+PAD,y+(rnd(i+.5)-.5)*step*.5+PAD,inA&&inB?2:inA?0:1,rnd(i+.3),rnd(i+.9)]);
+        var c=inA&&inB?2:inA?0:1, r3=rnd(i+.3);
+        HX[j]=X[j]=PX[j]=x+(rnd(i)-.5)*step*.5+PAD; HY[j]=Y[j]=PY[j]=y+(rnd(i+.5)-.5)*step*.5+PAD;
+        // picture sits a little behind, sound a little in front, the overlap in between
+        HZ[j]=Z[j]=(c===0?-ZS:c===1?ZS:0)+(rnd(i+.7)-.5)*ZS*.5;
+        C[j]=c; SZ[j]=sp*(.55+r3*.5)>1.5?2:1; M[j]=1/(.6+rnd(i+.9)*.8); JIT[j]=r3-.5; j++;
       }
-      N=list2.length; HX=new Float32Array(N); HY=new Float32Array(N); X=new Float32Array(N); Y=new Float32Array(N); VX=new Float32Array(N); VY=new Float32Array(N); M=new Float32Array(N); C=new Uint8Array(N); SZ=new Uint8Array(N); JIT=new Float32Array(N);
-      var sp=step*DPR;
-      list2.forEach(function(p,j){ HX[j]=X[j]=p[0]; HY[j]=Y[j]=p[1]; C[j]=p[2]; SZ[j]=sp*(.55+p[3]*.5)>1.5?2:1; M[j]=1/(.6+p[4]*.8); JIT[j]=p[3]-.5; });
       CW=cv.width; CH=cv.height; img=cx.createImageData(CW,CH); buf=new Uint32Array(img.data.buffer); full=true;
-      roll.dataset.particles=N;
-      draw();
+      roll.dataset.particles=N; project(); draw();
     }
-    var N=0,HX,HY,X,Y,VX,VY,M,C,SZ,JIT,CW=0,CH=0,img=null,buf=null;
     var COL=(function(){ var t=new Uint32Array(3), le=new Uint8Array(new Uint32Array([1]).buffer)[0]===1;
       [[240,238,233],[226,35,26],[90,20,16]].forEach(function(c,i){ t[i]=le?((255<<24)|(c[2]<<16)|(c[1]<<8)|c[0])>>>0:((c[0]<<24)|(c[1]<<16)|(c[2]<<8)|255)>>>0; }); return t; })();
+    function project(){
+      var cy_=Math.cos(rY), sy_=Math.sin(rY), cx_=Math.cos(rX), sx_=Math.sin(rX), f=F;
+      for(var j=0;j<N;j++){ var x0=X[j]-CXP, y0=Y[j]-CYP, z0=Z[j];
+        var x1=x0*cy_+z0*sy_, z1=-x0*sy_+z0*cy_, y2=y0*cx_-z1*sx_, z2=y0*sx_+z1*cx_, p=f/(f-z2);
+        PX[j]=CXP+x1*p; PY[j]=CYP+y2*p; }
+    }
     var bx0=0,by0=0,bx1=0,by1=0,full=true;
     function draw(){
       if(!buf) return;
-      // clear only the rows the logo touched last frame, and upload only the box that changed
       if(full) buf.fill(0); else buf.fill(0,by0*CW,(by1+1)*CW);
-      var ox0=bx0,oy0=by0,ox1=bx1,oy1=by1, nx0=CW,ny0=CH,nx1=0,ny1=0, dp=DPR, W1=CW-2, H1=CH-2;
-      for(var j=0;j<N;j++){ var s=SZ[j], px=(X[j]*dp-s*.5)|0, py=(Y[j]*dp-s*.5)|0;
+      var nx0=CW,ny0=CH,nx1=0,ny1=0, dp=DPR, W1=CW-2, H1=CH-2, near=F*.06;
+      for(var j=0;j<N;j++){ var s=Z[j]>near?2:SZ[j], px=(PX[j]*dp-s*.5)|0, py=(PY[j]*dp-s*.5)|0;
         if(px<0||py<0||px>W1||py>H1) continue;
         var o=py*CW+px, col=COL[C[j]]; buf[o]=col;
         if(s>1){ buf[o+1]=col; buf[o+CW]=col; buf[o+CW+1]=col; }
         if(px<nx0) nx0=px; if(px>nx1) nx1=px; if(py<ny0) ny0=py; if(py>ny1) ny1=py; }
       ny1+=2; nx1+=2; if(ny1>CH-1) ny1=CH-1; if(nx1>CW-1) nx1=CW-1;
-      var ux0=full?0:Math.min(ox0,nx0), uy0=full?0:Math.min(oy0,ny0), ux1=full?CW-1:Math.max(ox1,nx1), uy1=full?CH-1:Math.max(oy1,ny1);
-      cx.putImageData(img,0,0,ux0,uy0,ux1-ux0+1,uy1-uy0+1);
+      var ux0=full?0:Math.min(bx0,nx0), uy0=full?0:Math.min(by0,ny0), ux1=full?CW-1:Math.max(bx1,nx1), uy1=full?CH-1:Math.max(by1,ny1);
+      if(ux1>=ux0&&uy1>=uy0) cx.putImageData(img,0,0,ux0,uy0,ux1-ux0+1,uy1-uy0+1);
       bx0=nx0;by0=ny0;bx1=nx1;by1=ny1; full=false;
     }
-    function step(){
-      draf=0; if(pin&&performance.now()-lastMove>140) pin=false; var moving=0, R=small()?70:95, R2=R*R, kick=0;
-      for(var j=0;j<N;j++){ var x=X[j], y=Y[j], vx=VX[j], vy=VY[j];
-        if(pin){ var dx=x-mx, dy=y-my, d2=dx*dx+dy*dy; if(d2<R2){ var d=Math.sqrt(d2)||1, f=(1-d/R)*7*M[j]; vx+=dx/d*f+JIT[j]*1.6; vy+=dy/d*f-JIT[j]*1.2; } }
-        vx=(vx+(HX[j]-x)*.028)*.9; vy=(vy+(HY[j]-y)*.028)*.9; x+=vx; y+=vy;
-        if(vx>.02||vx<-.02||vy>.02||vy<-.02||Math.abs(HX[j]-x)+Math.abs(HY[j]-y)>.2) moving++; else { x=HX[j]; y=HY[j]; vx=vy=0; }
-        X[j]=x; Y[j]=y; VX[j]=vx; VY[j]=vy;
-      }
-      draw();
-      settled=!moving&&!pin;
-      if((moving||pin)&&inView) draf=requestAnimationFrame(step);
-    }
     function small(){ return innerWidth<700; }
+    function step(){
+      draf=0; if(pin&&performance.now()-lastMove>140) pin=false; var moving=0, R=small()?70:95, R2=R*R;
+      // the cloud's own turn springs back to face you once you let go
+      if(!drag){ vY+=-rY*.05; vX+=-rX*.05; vY*=.88; vX*=.88; rY+=vY; rX+=vX; if(Math.abs(rY)+Math.abs(rX)+Math.abs(vY)+Math.abs(vX)<.0006){ rY=rX=vY=vX=0; } }
+      var turning=drag||rY||rX;
+      for(var j=0;j<N;j++){ var x=X[j], y=Y[j], z=Z[j], vx=VX[j], vy=VY[j], vz=VZ[j];
+        if(pin){ var dx=PX[j]-mx, dy=PY[j]-my, d2=dx*dx+dy*dy; if(d2<R2){ var d=Math.sqrt(d2)||1, f=(1-d/R)*7*M[j]; vx+=dx/d*f+JIT[j]*1.6; vy+=dy/d*f-JIT[j]*1.2; vz+=(JIT[j]>0?1:-1)*f*2.2; } }
+        vx=(vx+(HX[j]-x)*.028)*.9; vy=(vy+(HY[j]-y)*.028)*.9; vz=(vz+(HZ[j]-z)*.028)*.9; x+=vx; y+=vy; z+=vz;
+        if(vx>.02||vx<-.02||vy>.02||vy<-.02||vz>.02||vz<-.02||Math.abs(HX[j]-x)+Math.abs(HY[j]-y)+Math.abs(HZ[j]-z)>.2) moving++; else { x=HX[j]; y=HY[j]; z=HZ[j]; vx=vy=vz=0; }
+        X[j]=x; Y[j]=y; Z[j]=z; VX[j]=vx; VY[j]=vy; VZ[j]=vz;
+      }
+      project(); draw();
+      settled=!moving&&!pin&&!turning;
+      if((moving||pin||turning)&&inView) draf=requestAnimationFrame(step);
+    }
     function go(){ if(!draf) draf=requestAnimationFrame(step); }
     function at(x,y){ var r=cv.getBoundingClientRect(); mx=(x-r.left)*(W+PAD*2)/r.width; my=(y-r.top)*(Hh+PAD*2)/r.height; }
-    function burst(x,y){ at(x,y); for(var j=0;j<N;j++){ var dx=X[j]-mx, dy=Y[j]-my, d=Math.sqrt(dx*dx+dy*dy)||1, f=Math.max(0,1-d/(W*.9))*26*M[j]; VX[j]+=dx/d*f+JIT[j]*12; VY[j]+=dy/d*f+(M[j]-1.1)*10; } go(); }
+    function burst(x,y){ at(x,y); for(var j=0;j<N;j++){ var dx=PX[j]-mx, dy=PY[j]-my, d=Math.sqrt(dx*dx+dy*dy)||1, f=Math.max(0,1-d/(W*.9))*26*M[j]; VX[j]+=dx/d*f+JIT[j]*12; VY[j]+=dy/d*f+(M[j]-1.1)*10; VZ[j]+=JIT[j]*f*3; } go(); }
+    function turnStart(x,y){ drag={x:x,y:y,ry:rY,rx:rX,lx:x,ly:y,t:performance.now(),moved:0}; }
+    function turnMove(x,y){ if(!drag) return; var now=performance.now(), dt=Math.max(8,now-drag.t);
+      var nry=drag.ry+(x-drag.x)*.0075, nrx=clamp(drag.rx-(y-drag.y)*.006,-1.1,1.1); vY=(nry-rY)*16/dt; vX=(nrx-rX)*16/dt; rY=nry; rX=nrx;
+      drag.moved+=Math.abs(x-drag.lx)+Math.abs(y-drag.ly); drag.lx=x; drag.ly=y; drag.t=now; go(); }
+    function turnEnd(){ var m=drag?drag.moved:0; drag=null; go(); return m; }
     if(cx){
-      cv.addEventListener('pointermove',function(e){ if(e.pointerType!=='mouse') return; at(e.clientX,e.clientY); pin=true; lastMove=performance.now(); go(); });
+      var suppress=false;
+      cv.addEventListener('pointerdown',function(e){ if(e.pointerType!=='mouse'||e.button!==0) return; turnStart(e.clientX,e.clientY); try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+      cv.addEventListener('pointermove',function(e){ if(e.pointerType!=='mouse') return; if(drag){ turnMove(e.clientX,e.clientY); return; } at(e.clientX,e.clientY); pin=true; lastMove=performance.now(); go(); });
+      cv.addEventListener('pointerup',function(e){ if(e.pointerType!=='mouse') return; if(turnEnd()>6) suppress=true; });
       cv.addEventListener('pointerleave',function(){ pin=false; mx=my=-9999; go(); });
-      cv.addEventListener('click',function(e){ burst(e.clientX,e.clientY); });
-      // a finger that is scrolling the page leaves the dust alone; a sideways drag scatters it, a tap blows it apart
+      cv.addEventListener('click',function(e){ if(suppress){ suppress=false; return; } burst(e.clientX,e.clientY); });
+      // phones: scrolling up or down leaves it alone, a sideways swipe turns it, a tap blows it apart
       var tsx=0,tsy=0,tmode=0;
       cv.addEventListener('touchstart',function(e){ var t=e.touches[0]; tsx=t.clientX; tsy=t.clientY; tmode=0; },{passive:true});
       cv.addEventListener('touchmove',function(e){ var t=e.touches[0], dx=t.clientX-tsx, dy=t.clientY-tsy;
-        if(!tmode&&Math.abs(dx)+Math.abs(dy)>8) tmode=Math.abs(dy)>Math.abs(dx)?1:2;
-        if(tmode!==2) return; at(t.clientX,t.clientY); pin=true; lastMove=performance.now(); go(); },{passive:true});
-      cv.addEventListener('touchend',function(){ pin=false; mx=my=-9999; go(); },{passive:true});
+        if(!tmode&&Math.abs(dx)+Math.abs(dy)>8){ tmode=Math.abs(dy)>Math.abs(dx)?1:2; if(tmode===2) turnStart(tsx,tsy); }
+        if(tmode===2) turnMove(t.clientX,tsy+(t.clientY-tsy)*.3); },{passive:true});
+      cv.addEventListener('touchend',function(){ if(tmode===2){ turnEnd(); suppress=true; setTimeout(function(){ suppress=false; },350); } },{passive:true});
       if('IntersectionObserver' in window) new IntersectionObserver(function(es){ inView=es[0].isIntersecting; if(inView&&!settled) go(); },{rootMargin:'80px'}).observe(cv); else inView=true;
       build();
     }
@@ -2691,4 +2719,34 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 })();
 </script>
 
+<script id="depth2-js">
+/* 9. member cards lean and turn as solid objects; 11. the page has layers that move at slightly different speeds */
+(function(){
+  var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches; if(RM) return;
+  var FINE=window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches, T=window.__tsb;
+  var $$=function(s,r){ return [].slice.call((r||document).querySelectorAll(s)); };
+  function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+  $$('.wall .member.flip').forEach(function(li){
+    var mi=li.querySelector('.m-inner'); if(!mi) return;
+    for(var i=0;i<5;i++){ var e=document.createElement('span'); e.className='m-slice'; e.setAttribute('aria-hidden','true'); e.style.transform='translateZ('+(-4+i*2)+'px)'; mi.insertBefore(e,mi.firstChild); }
+    if(FINE){
+      li.addEventListener('pointermove',function(e){ if(e.pointerType!=='mouse') return; var r=li.getBoundingClientRect(), nx=(e.clientX-r.left)/r.width-.5, ny=(e.clientY-r.top)/r.height-.5;
+        var f=li.classList.contains('flipped')?-1:1; mi.style.setProperty('--mtx',(-ny*16).toFixed(2)+'deg'); mi.style.setProperty('--mty',(nx*20*f).toFixed(2)+'deg'); });
+      li.addEventListener('pointerleave',function(){ mi.style.setProperty('--mtx','0deg'); mi.style.setProperty('--mty','0deg'); });
+    } else if(T){
+      var top=0,h=1,last=99;
+      T.add({measure:function(){ var r=li.getBoundingClientRect(); top=r.top+window.scrollY; h=r.height; last=99; },frame:function(){
+        var c=(top+h/2-T.S.y-T.S.vh/2)/T.S.vh; if(c<-1.2||c>1.2||Math.abs(c-last)<.006) return false; last=c; mi.style.setProperty('--mtx',clamp(c*14,-12,12).toFixed(2)+'deg'); return false; }});
+    }
+  });
+  if(!T) return;
+  [['.sec-head',.12],['.count .big',-.14],['.dirt-feature .df-in',.08],['.join h2',.1],['.count h2',.06]].forEach(function(p){
+    $$(p[0]).forEach(function(el){ var top=0,h=1,last=1e9;
+      T.add({measure:function(){ var a=el.style.translate; el.style.translate=''; var r=el.getBoundingClientRect(); top=r.top+window.scrollY; h=r.height; el.style.translate=a; last=1e9; },frame:function(){
+        var off=(top+h/2-T.S.y-T.S.vh/2); if(off<-T.S.vh*1.3||off>T.S.vh*1.3) return false; var y=clamp(off*p[1],-70,70); if(Math.abs(y-last)<.3) return false; last=y; el.style.translate='0 '+y.toFixed(1)+'px'; return false; }});
+    });
+  });
+  T.measure();
+})();
+</script>
 </body></html>
