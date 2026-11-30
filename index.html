@@ -987,17 +987,6 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 .member.flip:hover .m-inner{box-shadow:none}
 .member.flip:hover .m-front{box-shadow:6px 6px 0 var(--red)}
 </style>
-<style id="dev-css">
-/* ===== DIRT on a floating screen: a thin black bezel, glass, the film's stills playing, and it turns to face you as you scroll ===== */
-.work-card.dirt .work-art.dev{width:calc(100% - 20px);margin:10px;border-radius:12px;box-shadow:0 0 0 9px #0c0c0c,0 0 0 10.5px #3b3b3b,0 46px 70px -24px rgba(0,0,0,.5)!important;transform-origin:50% 60%}
-.work-card.dirt .dirt-stage:hover .work-art.dev{box-shadow:0 0 0 9px #0c0c0c,0 0 0 10.5px #3b3b3b,0 56px 80px -26px rgba(0,0,0,.55)!important}
-.dev-reel{position:absolute;inset:0;z-index:0;pointer-events:none}
-.dev-reel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;filter:grayscale(1) contrast(1.08) brightness(.55);transform:scale(1.08);transition:opacity 1.1s ease,transform 6s linear}
-.dev-reel img.on{opacity:1;transform:scale(1)}
-.dev-glass{position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.04) 28%,rgba(255,255,255,0) 42%)}
-.dev-dot{position:absolute;left:50%;top:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#2c2c2c;z-index:5}
-@media (prefers-reduced-motion:reduce){ .dev-reel img{transition:none;transform:none} }
-</style>
 </head>
 <body>
 
@@ -2761,29 +2750,4 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 })();
 </script>
 
-<script id="dev-js">
-/* DIRT on a floating screen */
-(function(){
-  var art=document.querySelector('.work-card.dirt .work-art'); if(!art) return;
-  var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, T=window.__tsb;
-  art.classList.add('dev');
-  var reel=document.createElement('span'); reel.className='dev-reel'; reel.setAttribute('aria-hidden','true');
-  var imgs=['still-1-m.jpg','still-2-m.jpg','still-3-m.jpg','still-4-m.jpg'].map(function(src,i){ var im=document.createElement('img'); im.alt=''; im.decoding='async'; im.loading='lazy'; im.src=src; if(!i) im.className='on'; reel.appendChild(im); return im; });
-  art.insertBefore(reel,art.firstChild);
-  var gl=document.createElement('span'); gl.className='dev-glass'; gl.setAttribute('aria-hidden','true'); art.appendChild(gl);
-  if(RM) return;
-  // the stills play while the screen is on show
-  var k=0, timer=0;
-  function next(){ imgs[k].classList.remove('on'); k=(k+1)%imgs.length; imgs[k].classList.add('on'); }
-  if('IntersectionObserver' in window) new IntersectionObserver(function(es){ if(es[0].isIntersecting){ if(!timer) timer=setInterval(next,2800); } else { clearInterval(timer); timer=0; } }).observe(art);
-  // it turns to face you as it comes up the page
-  if(!T) return; var top=0,h=1,last=9;
-  T.add({measure:function(){ var t=art.style.transform; art.style.transform=''; var r=art.getBoundingClientRect(); top=r.top+window.scrollY; h=r.height; art.style.transform=t; last=9; },frame:function(){
-    var c=(top+h/2-T.S.y-T.S.vh/2)/T.S.vh; if(c<-1.3||c>1.3||Math.abs(c-last)<.003) return false; last=c;
-    var e=c>0?Math.pow(Math.min(1,c/.55),1.4):-Math.pow(Math.min(1,-c/.7),1.4);
-    var rx=c>0?e*34:e*10, ry=c>0?-e*20:e*6;
-    art.style.transform='perspective(1300px) rotateX('+rx.toFixed(2)+'deg) rotateY('+ry.toFixed(2)+'deg)'; return false; }});
-  T.measure();
-})();
-</script>
 </body></html>
