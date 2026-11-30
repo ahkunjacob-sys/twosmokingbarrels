@@ -1043,6 +1043,12 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 @keyframes ttpulse{50%{transform:scale(1.15) rotate(20deg)}}
 @media (prefers-reduced-motion:reduce){ .tt-slot.front .work-open .seat{animation:none} }
 </style>
+<style id="gate-css">
+/* going into a film: the page closes into black from where you tapped, with the title, then the film page opens */
+.gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#0b0b0b;color:#F0EEE9;pointer-events:none;padding:0 16px}
+.gate span{font:900 clamp(96px,22vw,260px)/.85 var(--sans);letter-spacing:-0.06em;text-align:center}
+.gate.ph{background:#111}.gate.ph span{font-size:clamp(56px,11vw,150px)}
+</style>
 </head>
 <body>
 
@@ -2871,4 +2877,26 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 })();
 </script>
 
+<script id="gate-js">
+(function(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var names={'/dirt/':'DIRT','/perfect-human/':'Perfect Human'}, busy=false;
+  // fetch the film page as soon as someone shows interest, so the gate opens straight into it
+  var done={}; function warm(k){ if(done[k]) return; done[k]=1; var l=document.createElement('link'); l.rel='prefetch'; l.href=k; document.head.appendChild(l); }
+  document.addEventListener('pointerover',function(e){ var a=e.target.closest&&e.target.closest('a[href]'); if(!a) return; var u=new URL(a.href,location.href); if(u.origin===location.origin&&names[u.pathname]) warm(u.pathname); },{passive:true});
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('a[href]'); if(!a||e.defaultPrevented||busy||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target==='_blank') return;
+    var u=new URL(a.href,location.href); if(u.origin!==location.origin||!names[u.pathname]||u.hash) return;
+    e.preventDefault(); busy=true;
+    var x=e.clientX, y=e.clientY; if(!e.detail){ var r=a.getBoundingClientRect(); x=r.left+r.width/2; y=r.top+r.height/2; }
+    try{ sessionStorage.setItem('tsb-gate',u.pathname); }catch(_){}
+    var g=document.createElement('div'); g.className='gate'+(u.pathname==='/perfect-human/'?' ph':''); g.setAttribute('aria-hidden','true'); g.innerHTML='<span>'+names[u.pathname]+'</span>'; document.body.appendChild(g);
+    var R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+40;
+    g.animate([{clipPath:'circle(0px at '+x+'px '+y+'px)'},{clipPath:'circle('+R+'px at '+x+'px '+y+'px)'}],{duration:620,easing:'cubic-bezier(.77,0,.175,1)',fill:'forwards'});
+    g.firstChild.animate([{opacity:0,transform:'translateY(30px) scale(.92)'},{opacity:1,transform:'none'}],{duration:520,delay:220,easing:'cubic-bezier(.23,1,.32,1)',fill:'backwards'});
+    setTimeout(function(){ location.href=u.href; },700);
+  });
+  addEventListener('pageshow',function(){ busy=false; [].slice.call(document.querySelectorAll('.gate')).forEach(function(g){ g.remove(); }); });
+})();
+</script>
 </body></html>

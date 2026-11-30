@@ -119,6 +119,18 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 footer a{text-underline-offset:3px}
 footer a:hover{color:var(--red)}
 </style>
+<script>
+/* entrance: if we arrived through the gate from the homepage, start behind a curtain with the title on it */
+(function(){ var d=document.documentElement; if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  d.classList.add('intro'); setTimeout(function(){ d.classList.remove('intro'); },2600);
+  try{ if(sessionStorage.getItem('tsb-gate')==='/perfect-human/'){ d.classList.add('gate-in'); sessionStorage.removeItem('tsb-gate'); } }catch(e){} })();
+</script>
+<style id="enter-css">
+html.gate-in body::before{content:"Perfect Human";position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#111;color:#F0EEE9;font:900 clamp(56px,11vw,150px)/.85 "Inter","Helvetica Neue",Arial,sans-serif;letter-spacing:-0.06em;text-align:center;padding:0 16px;transition:transform .95s cubic-bezier(.77,0,.175,1),opacity .4s ease .7s;pointer-events:none}
+html.gate-in.gate-open body::before{transform:translateY(-100%);opacity:0}
+html.intro .hero .wrap > div > *,html.intro .hero .poster,html.intro .hero .sleeve,html.intro header{opacity:0}
+.ch{display:inline-block;will-change:transform}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -208,6 +220,47 @@ footer a:hover{color:var(--red)}
     w.replaceChildren(f); f.focus();
     if(sl) sl.classList.add('playing');
   },{once:true});
+})();
+</script>
+<script>
+/* entrance choreography: the curtain lifts, the title rises letter by letter, the rest follows, the artwork settles in */
+(function(){
+  var d=document.documentElement; if(!d.classList.contains('intro')) return;
+  var E='cubic-bezier(.23,1,.32,1)', gate=d.classList.contains('gate-in'), t0=gate?380:60;
+  function run(){
+    if(gate) d.classList.add('gate-open');
+    var title=document.querySelector('.hero .title');
+    if(title){ var txt=title.textContent; title.setAttribute('aria-label',txt); title.textContent='';
+      txt.split('').forEach(function(c,i){ var s=document.createElement('span'); s.className='ch'; s.setAttribute('aria-hidden','true'); s.textContent=c===' '?'\u00a0':c; title.appendChild(s);
+        s.animate([{transform:'translateY(70%) rotate(8deg)',opacity:0},{transform:'none',opacity:1}],{duration:900,delay:t0+i*55,easing:E,fill:'backwards'}); }); }
+    var rest=[].slice.call(document.querySelectorAll('.hero .wrap > div > *')).filter(function(e){ return e!==title; });
+    rest.forEach(function(e,i){ e.animate([{transform:'translateY(22px)',opacity:0},{transform:'none',opacity:1}],{duration:800,delay:t0+260+i*80,easing:E,fill:'backwards'}); });
+    var art=document.querySelector('.hero .poster, .hero .sleeve');
+    if(art) art.animate([{transform:'translate(46px,18px) rotate(5deg) scale(.94)',opacity:0},{transform:'none',opacity:1}],{duration:1100,delay:t0+180,easing:E,fill:'backwards'});
+    var hd=document.querySelector('header'); if(hd) hd.animate([{opacity:0},{opacity:1}],{duration:600,delay:t0+500,fill:'backwards'});
+    d.classList.remove('intro');
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
+  addEventListener('pageshow',function(e){ if(e.persisted) d.classList.remove('gate-in','gate-open','intro'); });
+})();
+/* the rest of the page arrives as you reach it */
+(function(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if(!('IntersectionObserver' in window)) return;
+  var E='cubic-bezier(.23,1,.32,1)';
+  var groups=[['.block h2',0],['.stills > *',1],['.credits dl > div',2],['.credits h3',0],['.ps-sheet',3],['.bts-lede, .bts-by',0],['.cta-row',0],['.crewshot',1],['.video .yt',1],['.block p',0]];
+  var vh=innerHeight, items=[];
+  groups.forEach(function(g){ [].slice.call(document.querySelectorAll(g[0])).forEach(function(el){
+    if(el.closest('.hero')||el.closest('.dz')||el.__rv) return; var r=el.getBoundingClientRect(); if(r.top<vh) return; el.__rv=g[1]; items.push(el); }); });
+  items.forEach(function(el){ el.style.opacity='0'; });
+  var io=new IntersectionObserver(function(es){ es.forEach(function(en){ if(!en.isIntersecting) return; var el=en.target; io.unobserve(el); el.style.opacity='';
+      var sib=el.parentNode?[].slice.call(el.parentNode.children):[], k=Math.max(0,sib.indexOf(el))%8, kind=el.__rv;
+      if(kind===1) el.animate([{clipPath:'inset(0 0 100% 0)',transform:'scale(1.06)'},{clipPath:'inset(0 0 0 0)',transform:'none'}],{duration:1100,delay:k*90,easing:E,fill:'backwards'});
+      else if(kind===2) el.animate([{transform:'translateX(-14px)',opacity:0},{transform:'none',opacity:1}],{duration:600,delay:k*35,easing:E,fill:'backwards'});
+      else if(kind===3) el.animate([{transform:'perspective(1200px) rotateX(18deg) translateY(40px)',opacity:0},{transform:'none',opacity:1}],{duration:1200,easing:E,fill:'backwards'});
+      else el.animate([{transform:'translateY(26px)',opacity:0},{transform:'none',opacity:1}],{duration:850,delay:k*60,easing:E,fill:'backwards'});
+  }); },{rootMargin:'0px 0px -8% 0px'});
+  items.forEach(function(el){ io.observe(el); });
 })();
 </script>
 </body>
