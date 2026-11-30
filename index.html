@@ -2264,33 +2264,49 @@ html.film .filmfx{display:block}
       cast.insertAdjacentHTML('beforeend',html); }
     var nx=$('#member-next'), you=$('#roll-you-n',roll); if(nx&&you) you.textContent=nx.textContent;
     /* the logo is made of a few thousand particles: move through it and they scatter, then drift home */
-    var cv=$('#dust',roll), dw=cv&&cv.parentNode, cx=cv&&cv.getContext&&cv.getContext('2d'), DPR=Math.min(2,window.devicePixelRatio||1);
+    var cv=$('#dust',roll), dw=cv&&cv.parentNode, cx=cv&&cv.getContext&&cv.getContext('2d'), DPR=1;
     var pts=[], W=0, Hh=0, PAD=150, mx=-9999, my=-9999, pin=false, live=false, draf=0, still=0, inView=false;
     var cols=['#F0EEE9','#E2231A','#5a1410'];
     function rnd(i){ var x=Math.sin(i*12.9898+78.233)*43758.5453; return x-Math.floor(x); }
     function build(){
       if(!cx) return;
-      var small=innerWidth<700; W=Math.round(Math.min(small?innerWidth*.8:540,540)); Hh=Math.round(W*257/379);
+      var small=innerWidth<700; DPR=small?1:Math.min(2,window.devicePixelRatio||1); W=Math.round(Math.min(small?innerWidth*.8:540,540)); Hh=Math.round(W*257/379);
       cv.width=Math.round((W+PAD*2)*DPR); cv.height=Math.round((Hh+PAD*2)*DPR); cv.style.width=(W+PAD*2)+'px'; cv.style.height=(Hh+PAD*2)+'px';
       dw.style.setProperty('--dh',Hh+'px');
-      var k=W/379, step=small?4.2:5.4, R=128.5*k, ax=128.5*k, bx=250*k, cy=128.5*k, i=0; pts=[];
+      var k=W/379, R=128.5*k, ax=128.5*k, bx=250*k, cy=128.5*k, i=0, TARGET=small?8200:9600;
+      function inside(x,y){ return (x-ax)*(x-ax)+(y-cy)*(y-cy)<=R*R||(x-bx)*(x-bx)+(y-cy)*(y-cy)<=R*R; }
+      // pick the grid spacing that gives at least TARGET particles
+      var step=4, n=0; for(var it=0;it<4;it++){ n=0; for(var y=step/2;y<Hh;y+=step) for(var x=step/2;x<W;x+=step) if(inside(x,y)) n++; step*=Math.sqrt(n/TARGET); }
+      for(;;){ n=0; for(var y=step/2;y<Hh;y+=step) for(var x=step/2;x<W;x+=step) if(inside(x,y)) n++; if(n>=8000) break; step*=.98; }
+      var list2=[];
       for(var y=step/2;y<Hh;y+=step) for(var x=step/2;x<W;x+=step){
         var inA=(x-ax)*(x-ax)+(y-cy)*(y-cy)<=R*R, inB=(x-bx)*(x-bx)+(y-cy)*(y-cy)<=R*R; if(!inA&&!inB) continue; i++;
-        var jx=(rnd(i)-.5)*step*.5, jy=(rnd(i+.5)-.5)*step*.5;
-        pts.push({hx:x+jx+PAD,hy:y+jy+PAD,x:x+jx+PAD,y:y+jy+PAD,vx:0,vy:0,c:inA&&inB?2:inA?0:1,s:step*(.55+rnd(i+.3)*.35),m:.6+rnd(i+.9)*.8});
+        list2.push([x+(rnd(i)-.5)*step*.5+PAD,y+(rnd(i+.5)-.5)*step*.5+PAD,inA&&inB?2:inA?0:1,rnd(i+.3),rnd(i+.9)]);
       }
+      N=list2.length; HX=new Float32Array(N); HY=new Float32Array(N); X=new Float32Array(N); Y=new Float32Array(N); VX=new Float32Array(N); VY=new Float32Array(N); M=new Float32Array(N); C=new Uint8Array(N); SZ=new Uint8Array(N); JIT=new Float32Array(N);
+      var sp=step*DPR;
+      list2.forEach(function(p,j){ HX[j]=X[j]=p[0]; HY[j]=Y[j]=p[1]; C[j]=p[2]; SZ[j]=Math.max(1,Math.round(sp*(.6+p[3]*.35))); M[j]=1/(.6+p[4]*.8); JIT[j]=p[3]-.5; });
+      CW=cv.width; CH=cv.height; img=cx.createImageData(CW,CH); buf=new Uint32Array(img.data.buffer);
+      roll.dataset.particles=N;
       draw();
     }
+    var N=0,HX,HY,X,Y,VX,VY,M,C,SZ,JIT,CW=0,CH=0,img=null,buf=null;
+    var COL=(function(){ var t=new Uint32Array(3), le=new Uint8Array(new Uint32Array([1]).buffer)[0]===1;
+      [[240,238,233],[226,35,26],[90,20,16]].forEach(function(c,i){ t[i]=le?((255<<24)|(c[2]<<16)|(c[1]<<8)|c[0])>>>0:((c[0]<<24)|(c[1]<<16)|(c[2]<<8)|255)>>>0; }); return t; })();
     function draw(){
-      cx.setTransform(DPR,0,0,DPR,0,0); cx.clearRect(0,0,W+PAD*2,Hh+PAD*2);
-      for(var c=0;c<3;c++){ cx.fillStyle=cols[c]; for(var j=0;j<pts.length;j++){ var q=pts[j]; if(q.c!==c) continue; cx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s); } }
+      if(!buf) return; buf.fill(0);
+      for(var j=0;j<N;j++){ var s=SZ[j], px=Math.round(X[j]*DPR-s/2), py=Math.round(Y[j]*DPR-s/2), col=COL[C[j]];
+        if(px<0||py<0||px+s>CW||py+s>CH) continue;
+        for(var yy=0;yy<s;yy++){ var o=(py+yy)*CW+px; for(var xx=0;xx<s;xx++) buf[o+xx]=col; } }
+      cx.putImageData(img,0,0);
     }
     function step(){
-      draf=0; var moving=0, R=small()?70:95, R2=R*R;
-      for(var j=0;j<pts.length;j++){ var q=pts[j];
-        if(pin){ var dx=q.x-mx, dy=q.y-my, d2=dx*dx+dy*dy; if(d2<R2){ var d=Math.sqrt(d2)||1, f=(1-d/R)*7/q.m; q.vx+=dx/d*f+(rnd(j+mx)-.5)*1.4; q.vy+=dy/d*f+(rnd(j+my)-.5)*1.4; } }
-        q.vx+=(q.hx-q.x)*.028; q.vy+=(q.hy-q.y)*.028; q.vx*=.9; q.vy*=.9; q.x+=q.vx; q.y+=q.vy;
-        if(Math.abs(q.vx)+Math.abs(q.vy)>.02||Math.abs(q.hx-q.x)+Math.abs(q.hy-q.y)>.2) moving++; else { q.x=q.hx; q.y=q.hy; q.vx=q.vy=0; }
+      draf=0; var moving=0, R=small()?70:95, R2=R*R, kick=0;
+      for(var j=0;j<N;j++){ var x=X[j], y=Y[j], vx=VX[j], vy=VY[j];
+        if(pin){ var dx=x-mx, dy=y-my, d2=dx*dx+dy*dy; if(d2<R2){ var d=Math.sqrt(d2)||1, f=(1-d/R)*7*M[j]; vx+=dx/d*f+JIT[j]*1.6; vy+=dy/d*f-JIT[j]*1.2; } }
+        vx=(vx+(HX[j]-x)*.028)*.9; vy=(vy+(HY[j]-y)*.028)*.9; x+=vx; y+=vy;
+        if(vx>.02||vx<-.02||vy>.02||vy<-.02||Math.abs(HX[j]-x)+Math.abs(HY[j]-y)>.2) moving++; else { x=HX[j]; y=HY[j]; vx=vy=0; }
+        X[j]=x; Y[j]=y; VX[j]=vx; VY[j]=vy;
       }
       draw();
       if((moving||pin)&&inView) draf=requestAnimationFrame(step);
@@ -2298,7 +2314,7 @@ html.film .filmfx{display:block}
     function small(){ return innerWidth<700; }
     function go(){ if(!draf) draf=requestAnimationFrame(step); }
     function at(x,y){ var r=cv.getBoundingClientRect(); mx=(x-r.left)*(W+PAD*2)/r.width; my=(y-r.top)*(Hh+PAD*2)/r.height; }
-    function burst(x,y){ at(x,y); pts.forEach(function(q,j){ var dx=q.x-mx, dy=q.y-my, d=Math.sqrt(dx*dx+dy*dy)||1, f=Math.max(0,1-d/(W*.9))*26/q.m; q.vx+=dx/d*f+(rnd(j)-.5)*6; q.vy+=dy/d*f+(rnd(j+.4)-.5)*6; }); go(); }
+    function burst(x,y){ at(x,y); for(var j=0;j<N;j++){ var dx=X[j]-mx, dy=Y[j]-my, d=Math.sqrt(dx*dx+dy*dy)||1, f=Math.max(0,1-d/(W*.9))*26*M[j]; VX[j]+=dx/d*f+JIT[j]*12; VY[j]+=dy/d*f+(M[j]-1.1)*10; } go(); }
     if(cx){
       cv.addEventListener('pointermove',function(e){ if(e.pointerType!=='mouse') return; at(e.clientX,e.clientY); pin=true; go(); });
       cv.addEventListener('pointerleave',function(){ pin=false; mx=my=-9999; go(); });
