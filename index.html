@@ -1088,7 +1088,12 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 .tt-flat .tt-ring,.tt-flat .tt-slot{transform-style:flat}
 /* iPhone Safari moves a sticky stage on its scrolling thread; anything inside it that has a layer of its own gets placed a frame late and shivers.
    So on phones the stage itself is the one layer, and everything inside paints into it. */
-.tt-flat .tt-stick{-webkit-transform:translateZ(0);transform:translateZ(0)}
+/* On phones the stage is pinned with position:fixed instead of sticky. iPhone Safari re-places sticky boxes a frame late whenever
+   the page changes under them, which made the whole stage shiver by a couple of pixels; fixed boxes stay put (like the REC badge). */
+.tt-flat .tt-stick{position:absolute;top:0;left:0;right:0;height:100vh;height:100svh}
+.tt-flat.tt-pin .tt-stick{position:fixed;top:0;bottom:auto}
+.tt-flat.tt-past .tt-stick{top:auto;bottom:0}
+.tt-stick{touch-action:pan-y}
 .tt-flat .tt-slot{backface-visibility:visible;-webkit-backface-visibility:visible;left:0}
 .tt-flat .tt-ring,.tt-flat .tt-slot,.tt-flat .tt-bg,.tt-flat .tt-title span,.tt-flat .tt-light,.tt-flat .tt-slot *{will-change:auto!important}
 </style>
@@ -2599,7 +2604,10 @@ window.__LITE=!!(window.matchMedia&&matchMedia('(hover:none),(pointer:coarse),(m
   function goTo(i){ var target=top+(i/(n-1))*H; window.scrollTo({top:target,behavior:'smooth'}); }
   // the turntable follows the scroll through a short ease, so uneven scroll events (momentum, a finger lifting) never show as a shiver
   var cur=null;
-  T.add({measure:measure,frame:function(dt){ var y=T.S.y; if(y<top-T.S.vh||y>top+H+T.S.vh){ cur=null; return false; }
+  var pin=0;
+  T.add({measure:measure,frame:function(dt){ var y=T.S.y;
+    if(FLAT){ var ps=y<top?0:(y>top+H?2:1); if(ps!==pin){ pin=ps; tt.classList.toggle('tt-pin',ps===1); tt.classList.toggle('tt-past',ps===2); } }
+    if(y<top-T.S.vh||y>top+H+T.S.vh){ cur=null; return false; }
     var target=angleFor(Math.max(0,Math.min(1,(y-top)/Math.max(1,H))));
     if(cur===null) cur=target; else { cur+=(target-cur)*(1-Math.exp(-(dt||.016)*12)); if(Math.abs(target-cur)<.03) cur=target; }
     if(Math.abs(cur-lastA)>=.01){ lastA=cur; paint(cur); }
@@ -2613,8 +2621,10 @@ window.__LITE=!!(window.matchMedia&&matchMedia('(hover:none),(pointer:coarse),(m
   var ts=null;
   stick.addEventListener('touchstart',function(e){ var t=e.touches[0]; ts={x:t.clientX,y:t.clientY,y0:window.scrollY,mode:0}; },{passive:true});
   stick.addEventListener('touchmove',function(e){ if(!ts) return; var t=e.touches[0], dx=t.clientX-ts.x, dy=t.clientY-ts.y;
-    if(!ts.mode&&Math.abs(dx)+Math.abs(dy)>10) ts.mode=Math.abs(dx)>Math.abs(dy)*1.2?2:1; if(ts.mode===2) window.scrollTo(0,ts.y0-dx*(H/(n-1))/(W*.8)); },{passive:true});
-  stick.addEventListener('touchend',function(){ if(ts&&ts.mode===2) settle(); ts=null; },{passive:true});
+    if(!ts.mode&&Math.abs(dx)+Math.abs(dy)>10) ts.mode=Math.abs(dx)>Math.abs(dy)*1.2?2:1; ts.dx=dx; },{passive:true});
+  // a sideways swipe flips to the next or previous project once the finger lifts. Moving the page while the finger is still down
+  // fights Safari's own scrolling and makes the whole page shiver, so nothing moves until then.
+  stick.addEventListener('touchend',function(){ if(ts&&ts.mode===2&&Math.abs(ts.dx||0)>36){ var p=Math.max(0,Math.min(1,(window.scrollY-top)/Math.max(1,H))), c=Math.round(p*(n-1)); goTo(Math.max(0,Math.min(n-1,c+(ts.dx<0?1:-1)))); } ts=null; },{passive:true});
   T.measure();
 })();
 </script>
