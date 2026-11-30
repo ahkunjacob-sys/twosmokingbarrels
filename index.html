@@ -1054,6 +1054,32 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 .gate i{position:absolute;left:0;right:0;height:0;background:#0b0b0b}
 .gate i.t{top:0}.gate i.b{bottom:0}
 </style>
+<style id="admit-css">
+/* DIRT card: the misty field inside the title, with an Admit one stub that tears to red; tapping it goes into the film */
+.work-card.admit{position:relative;display:grid;grid-template-columns:1fr 54px;background:#F0EEE9;color:#111;text-decoration:none;border-radius:16px;overflow:hidden;container-type:inline-size;box-shadow:0 50px 90px -40px rgba(0,0,0,.9),0 18px 30px -18px rgba(0,0,0,.4);transition:transform .45s cubic-bezier(.23,1,.32,1);-webkit-tap-highlight-color:transparent;padding:0;gap:0}
+.work-card.admit:hover{transform:translateY(-4px)}
+.work-card.admit:active{transform:scale(.985)}
+.work-card.admit:focus-visible{outline:3px solid var(--red);outline-offset:6px}
+.ad-main{display:block;padding:20px 20px 18px;min-width:0}
+.ad-cut{display:block;font-weight:900;font-size:30cqi;line-height:.78;letter-spacing:-.07em;margin-left:-.03em;background:url(still-1-m.jpg) 72% 62%/cover;-webkit-background-clip:text;background-clip:text;color:transparent;filter:grayscale(1) contrast(1.2);transition:background-position 2.6s cubic-bezier(.23,1,.32,1)}
+.work-card.admit:hover .ad-cut,.tt-slot.front .work-card.admit .ad-cut{background-position:96% 40%}
+.ad-by{display:block;margin-top:14px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--red);font-weight:700}
+.ad-line{display:block;margin-top:4px;font-size:15px;line-height:1.45;max-width:32ch}
+.ad-facts{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #d6d1c6;font-size:12px;color:var(--muted)}
+.ad-facts b{color:var(--ink)}
+.ad-fest{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:600}
+.ad-fest i{width:7px;height:7px;border-radius:50%;background:var(--red)}
+.ad-stub{position:relative;border-left:2px dashed #b9b3a6;display:grid;place-items:center}
+.ad-stub::before,.ad-stub::after{content:"";position:absolute;left:-11px;width:20px;height:20px;border-radius:50%;background:#1a1a1a}
+.ad-stub::before{top:-10px}.ad-stub::after{bottom:-10px}
+.ad-adm,.ad-tear > span{writing-mode:vertical-rl;transform:rotate(180deg);font:800 11px var(--sans);letter-spacing:.22em;text-transform:uppercase;white-space:nowrap}
+.ad-adm em{font-style:normal;color:var(--red)}
+.ad-tear{position:absolute;inset:0;background:var(--red);color:#111;display:grid;place-items:center;clip-path:inset(100% 0 0 0);transition:clip-path .45s cubic-bezier(.77,0,.175,1)}
+.work-card.admit:hover .ad-tear,.work-card.admit:focus-visible .ad-tear{clip-path:inset(0 0 0 0)}
+@media (hover:none){ .ad-tear{clip-path:inset(0 0 0 0)} }
+.tt-slot:has(.admit){background:none;padding:0;box-shadow:none;border-radius:16px}
+@media (prefers-reduced-motion:reduce){ .ad-cut,.ad-tear,.work-card.admit{transition:none} }
+</style>
 </head>
 <body>
 
@@ -1311,45 +1337,14 @@ html.d3 .t-deck .sleeve{visibility:hidden}
         <h2>Work</h2>
       </div>
       <div class="work-grid">
-        <article class="work-card dirt">
-          <div class="dirt-stage">
-            <button class="work-art dirt-reveal" type="button" id="open-poster" aria-label="View the DIRT poster">
-              <svg id="dirt-art" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
-              <span class="lens" aria-hidden="true"><img class="lens-img" src="still-1.jpg" alt="" width="1725" height="686" loading="lazy" decoding="async"></span>
-              <span class="work-title" aria-hidden="true">DIRT</span>
-            </button>
-            <span class="peek" aria-hidden="true"><img src="dirt-poster-m.jpg" srcset="dirt-poster-m.jpg 800w, dirt-poster.jpg 1333w" sizes="320px" alt="" width="1333" height="2000" loading="lazy" decoding="async"><span class="pop-tag">View poster ↗</span></span>
-          </div>
-          <div class="filmstrip-wrap">
-            
-            <div class="filmstrip">
-              <div class="edge" aria-hidden="true"><span>TWO SMOKING BARRELS ▸ DIRT ▸ 5222</span><span>TWO SMOKING BARRELS ▸ DIRT ▸ 5222</span><span>TWO SMOKING BARRELS ▸ DIRT ▸ 5222</span></div>
-              <div class="strip-viewport"><div class="strip-track"><button class="frame" type="button" data-full="still-1.jpg" data-w="1725" data-h="686" data-alt="The boy runs across a misty field"><img src="still-1-t.jpg" alt="The boy runs across a misty field" width="1106" height="440" loading="lazy"><span class="f-no">01</span></button><button class="frame" type="button" data-full="still-2.jpg" data-w="1800" data-h="1356" data-alt="A hand closes around a clump of dirt"><img src="still-2-t.jpg" alt="A hand closes around a clump of dirt" width="584" height="440" loading="lazy"><span class="f-no">02</span></button><button class="frame" type="button" data-full="still-3.jpg" data-w="1800" data-h="1351" data-alt="The boy stands against the sky, dirt clenched in his fist"><img src="still-3-t.jpg" alt="The boy stands against the sky, dirt clenched in his fist" width="586" height="440" loading="lazy"><span class="f-no">03</span></button><button class="frame" type="button" data-full="still-4.jpg" data-w="1800" data-h="1001" data-alt="Aerial view: one small figure on a vast field"><img src="still-4-t.jpg" alt="Aerial view: one small figure on a vast field" width="791" height="440" loading="lazy"><span class="f-no">04</span></button><button class="frame dup" type="button" data-full="still-1.jpg" data-w="1725" data-h="686" data-alt="The boy runs across a misty field" tabindex="-1" aria-hidden="true"><img src="still-1-t.jpg" alt="" width="1106" height="440" loading="lazy"><span class="f-no">01</span></button><button class="frame dup" type="button" data-full="still-2.jpg" data-w="1800" data-h="1356" data-alt="A hand closes around a clump of dirt" tabindex="-1" aria-hidden="true"><img src="still-2-t.jpg" alt="" width="584" height="440" loading="lazy"><span class="f-no">02</span></button><button class="frame dup" type="button" data-full="still-3.jpg" data-w="1800" data-h="1351" data-alt="The boy stands against the sky, dirt clenched in his fist" tabindex="-1" aria-hidden="true"><img src="still-3-t.jpg" alt="" width="586" height="440" loading="lazy"><span class="f-no">03</span></button><button class="frame dup" type="button" data-full="still-4.jpg" data-w="1800" data-h="1001" data-alt="Aerial view: one small figure on a vast field" tabindex="-1" aria-hidden="true"><img src="still-4-t.jpg" alt="" width="791" height="440" loading="lazy"><span class="f-no">04</span></button></div></div>
-            </div>
-          </div>
-          <div class="work-meta">
-            <p class="label work-kicker">Short film · A film by Roddick Vincent · Music by Ricky Reji</p>
-            <h3><a class="film-title" href="/dirt/">DIRT</a></h3>
-            <p>In rural Wayanad, a young boy pushed down one too many times fights back with a fistful of dirt.</p>
-            <p class="work-status"><i aria-hidden="true"></i><span><b>Now on the festival circuit.</b> Public release in 2027.</span></p>
-            <dl class="credits">
-              <div><dt>Produced by</dt><dd>Malayil Foundations</dd></div>
-              <div><dt>Music</dt><dd>Ricky Reji</dd></div>
-              <div><dt>Editor</dt><dd>Nitin Sharma</dd></div>
-              <div><dt>Cinematography</dt><dd>Job T Sunil</dd></div>
-            </dl>
-          </div>
-        </article>
-        <a class="dirt-feature" href="/dirt/" aria-label="DIRT: read the synopsis, see the stills and full credits">
-          <span class="df-bg" aria-hidden="true"><img src="still-3-m.jpg" srcset="still-3-m.jpg 900w, still-3.jpg 1800w" sizes="(max-width:719px) 60vw, 100vw" alt="" width="1800" height="1351" loading="lazy" decoding="async"></span>
-          <span class="df-in">
-            <span class="df-top"><span class="label df-kick">Synopsis</span><span class="df-runtime">8 min 12 s · Malayalam</span></span>
-            <span class="df-syn">In a village in Wayanad, an eleven-year-old Adivasi boy runs to the playground to join a football game, only to be turned away. Over one afternoon he watches the same exclusion fall on his mother and father, until a final humiliation in a paddy field pushes him to answer back with the only thing he has.</span>
-            <span class="df-foot">
-              <span class="df-cta"><span>Open the film page</span><b aria-hidden="true">→</b></span>
-              <span class="df-note">Stills, the proof sheet &amp; full credits</span>
-            </span>
+        <a class="work-card dirt admit" href="/dirt/" aria-label="DIRT, a short film by Roddick Vincent. Admit one: enter the film">
+          <span class="ad-main">
+            <span class="ad-cut" aria-hidden="true">DIRT</span>
+            <span class="ad-by">A film by Roddick Vincent</span>
+            <span class="ad-line">In rural Wayanad, a boy pushed down one too many times fights back with a fistful of dirt.</span>
+            <span class="ad-facts"><span><b>8 min 12 s</b></span><span><b>Malayalam</b></span><span>Music <b>Ricky Reji</b></span><span class="ad-fest"><i aria-hidden="true"></i>Festival circuit</span></span>
           </span>
+          <span class="ad-stub" aria-hidden="true"><span class="ad-adm">Admit <em>one</em></span><span class="ad-tear"><span>Enter →</span></span></span>
         </a>
         <article class="work-card geo-card">
           <div class="work-art geo">
