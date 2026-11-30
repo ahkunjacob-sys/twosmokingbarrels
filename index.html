@@ -923,6 +923,30 @@ html.film .filmfx{display:block}
 .sec-head h2{transform-origin:0 100%}
 .r-big{transform-origin:50% 50%}
 </style>
+<style id="hero3d-css">
+/* ===== 3D hero: the wordmark is a solid, extruded object that leans towards you; the o's are thick discs ===== */
+html.w3d .hero .wrap{perspective:1100px;perspective-origin:30% 45%}
+html.w3d .wordmark{position:relative;transform-style:preserve-3d;will-change:transform}
+html.w3d .wordmark > span{transform-style:preserve-3d}
+.wm-depth{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d}
+.wm-layer{position:absolute;inset:0;color:var(--lc);will-change:transform}
+.wm-layer > span{display:block;white-space:nowrap}
+.wordmark .disc-sp{display:inline-block;width:.585em;height:.585em;vertical-align:-0.012em;margin:0 .012em 0 .006em;visibility:hidden}
+/* the discs */
+.wordmark .disc{position:relative;display:inline-block;width:.585em;height:.585em;vertical-align:-0.012em;margin:0 .012em 0 .006em;transform-style:preserve-3d;--dd:.09em}
+.disc > svg.o{position:absolute;inset:0;width:100%!important;height:100%!important;margin:0!important;display:block!important;transform:translateZ(0)}
+.disc .o-slice{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;--on-red:var(--sl);--red:var(--sl);color:var(--sl)}
+.disc .o-slice *{fill:var(--sl)!important;stroke:none!important}
+.wordmark .disc-rec{display:none}
+html[data-mode="sound"] .wordmark .disc-rec{display:inline-block}
+html[data-mode="sound"] .wordmark .disc-reel{display:none}
+html[data-mode="sound"] .wordmark .disc-sp.sp-reel{display:none}
+.wordmark .disc-sp.sp-rec{display:none}
+html[data-mode="sound"] .wordmark .disc-sp.sp-rec{display:inline-block}
+/* extrusion colours: deep reds on the red hero, greys on the black (Sound) hero */
+.hero{--x0:#a8150e;--x1:#3d0603}
+html[data-mode="sound"] .hero{--x0:#4a4a4a;--x1:#161616}
+</style>
 </head>
 <body>
 
@@ -2163,7 +2187,7 @@ html.film .filmfx{display:block}
   (function(){
     var hero=$('.hero'), lines=$$('.wordmark > span'); if(!hero||!lines.length||RM) return; var H=1;
     subs.push({measure:function(){ H=hero.offsetHeight||1; },frame:function(){
-      if(S.y>H*1.2) return; var p=clamp(S.y/H,0,1);
+      if(S.y>H*1.2||root.classList.contains('w3d')) return; var p=clamp(S.y/H,0,1);
       lines.forEach(function(l,i){ l.style.translate=((i%2?1:-1)*p*innerWidth*.16).toFixed(1)+'px 0'; });
     }});
   })();
@@ -2484,4 +2508,82 @@ html.film .filmfx{display:block}
   T.measure();
 })();
 </script>
+<script id="hero3d-js">
+/* 3D hero. The wordmark is stacked into a solid block that tilts towards your cursor (or your phone's tilt),
+   and each "o" is a thick disc you can flip. The real text stays in front for readers and for clicks. */
+(function(){
+  var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches; if(RM) return;
+  var hero=document.querySelector('.hero'), wm=hero&&hero.querySelector('.wordmark'); if(!wm) return;
+  var FINE=window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches, small=innerWidth<700;
+  var root=document.documentElement; root.classList.add('w3d');
+  function mix(a,b,t){ var A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16); var r=(A>>16)+((B>>16)-(A>>16))*t, g=(A>>8&255)+((B>>8&255)-(A>>8&255))*t, bl=(A&255)+((B&255)-(A&255))*t; return 'rgb('+(r|0)+','+(g|0)+','+(bl|0)+')'; }
+
+  /* 2. the letters get depth: copies of the wordmark stacked behind it, shading darker as they go back */
+  var K=small?4:9, STEP=small?6:5, depth=document.createElement('span'); depth.className='wm-depth'; depth.setAttribute('aria-hidden','true');
+  var lines=[].slice.call(wm.children).filter(function(n){ return n.tagName==='SPAN'; }), layerLines=[];
+  for(var k=K;k>=1;k--){
+    var L=document.createElement('span'); L.className='wm-layer';
+    L.style.cssText='--lc:'+'color-mix(in srgb,var(--x0) '+Math.round(100-(k-1)/(K-1||1)*100)+'%,var(--x1))'+';transform:translateZ(-'+(k*STEP)+'px)';
+    lines.forEach(function(ln,i){ var c=ln.cloneNode(true); c.removeAttribute('aria-hidden'); [].slice.call(c.querySelectorAll('[id]')).forEach(function(n){ n.removeAttribute('id'); }); [].slice.call(c.querySelectorAll('svg')).forEach(function(s){ var sp=document.createElement('span'); sp.className='disc-sp'+(s.classList.contains('o-reel')?' sp-reel':s.classList.contains('o-rec')?' sp-rec':''); s.parentNode.replaceChild(sp,s); }); L.appendChild(c); (layerLines[i]=layerLines[i]||[]).push(c); });
+    depth.appendChild(L);
+  }
+  wm.insertBefore(depth,wm.firstChild);
+  // the hero lines drift apart on scroll; the copies follow
+  if('MutationObserver' in window) lines.forEach(function(ln,i){ new MutationObserver(function(){ var t=ln.style.translate; layerLines[i].forEach(function(c){ c.style.translate=t; }); }).observe(ln,{attributes:true,attributeFilter:['style']}); });
+
+  /* 1. the o's become discs with real thickness */
+  var NS=small?7:12, discs=[];
+  [].slice.call(wm.querySelectorAll(':scope > span > svg.o')).forEach(function(svg){
+    var d=document.createElement('span'); d.className='disc'+(svg.classList.contains('o-reel')?' disc-reel':svg.classList.contains('o-rec')?' disc-rec':' disc-eye');
+    svg.parentNode.insertBefore(d,svg);
+    var slices=[];
+    for(var i=NS;i>=1;i--){
+      // each slice is a plain disc: the reel's holes read as recesses in a solid drum, and nothing needs to turn with it
+      var c=document.createElementNS('http://www.w3.org/2000/svg','svg'); c.setAttribute('viewBox','0 0 100 100'); c.setAttribute('class','o-slice'); c.setAttribute('aria-hidden','true');
+      c.innerHTML='<circle cx="50" cy="50" r="49.6"/>';
+      c.style.cssText='--sl:'+mix('#7a0f0a','#250302',i/NS)+';transform:translateZ(calc(var(--dd) * -'+(i/NS).toFixed(3)+'))';
+      d.appendChild(c); slices.push(c);
+    }
+    d.appendChild(svg);
+    discs.push({wrap:d,front:svg,slices:slices});
+    // flip it like a coin
+    var flipping=null;
+    svg.addEventListener('click',function(){
+      if(flipping) return; var eye=d.classList.contains('disc-eye');
+      flipping=d.animate([{transform:'rotate'+(eye?'X':'Y')+'(0deg)'},{transform:'rotate'+(eye?'X':'Y')+'(360deg)'}],{duration:900,easing:'cubic-bezier(.23,1,.32,1)'});
+      flipping.onfinish=flipping.oncancel=function(){ flipping=null; };
+    });
+  });
+  discs.forEach(function(o){ o.wrap.style.transformOrigin='50% 50% calc(var(--dd) / -2)'; });
+
+  /* 3. it leans towards you */
+  var rx=0,ry=0,tx=0,ty=0,raf=0,MAXX=small?14:16,MAXY=small?18:24, sy=0;
+  function frame(){
+    raf=0; var k=.12; rx+=(tx-rx)*k; ry+=(ty-ry)*k;
+    wm.style.transform='rotateX('+rx.toFixed(2)+'deg) rotateY('+ry.toFixed(2)+'deg)';
+    if(Math.abs(tx-rx)+Math.abs(ty-ry)>.05) raf=requestAnimationFrame(frame);
+  }
+  function go(){ if(!raf) raf=requestAnimationFrame(frame); }
+  function aim(nx,ny){ ty=nx*MAXY; tx=-ny*MAXX; go(); }
+  if(FINE){
+    hero.addEventListener('pointermove',function(e){ if(e.pointerType!=='mouse') return; var r=hero.getBoundingClientRect(); aim((e.clientX-r.left)/r.width-.5,(e.clientY-r.top)/r.height-.5); });
+    hero.addEventListener('pointerleave',function(){ aim(0,0); });
+  } else {
+    // phones: lean with the phone; until that is allowed, a finger dragged across the hero tilts it
+    var base=null;
+    function ori(e){ if(e.beta==null) return; if(!base) base={b:e.beta,g:e.gamma}; aim(Math.max(-1,Math.min(1,(e.gamma-base.g)/25))*.5,Math.max(-1,Math.min(1,(e.beta-base.b)/25))*.5); }
+    function listen(){ window.addEventListener('deviceorientation',ori,{passive:true}); }
+    if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
+      hero.addEventListener('touchend',function once(){ hero.removeEventListener('touchend',once); DeviceOrientationEvent.requestPermission().then(function(s){ if(s==='granted') listen(); }).catch(function(){}); });
+    } else if(window.DeviceOrientationEvent) listen();
+    var t0=null;
+    hero.addEventListener('touchstart',function(e){ var t=e.touches[0]; t0={x:t.clientX,y:t.clientY}; },{passive:true});
+    hero.addEventListener('touchmove',function(e){ if(!t0) return; var t=e.touches[0]; aim(Math.max(-.5,Math.min(.5,(t.clientX-t0.x)/innerWidth)),0); },{passive:true});
+    hero.addEventListener('touchend',function(){ t0=null; aim(0,0); },{passive:true});
+  }
+  // a small turn on arrival so people see it is solid
+  tx=-6; ty=10; go(); setTimeout(function(){ if(!FINE||!hero.matches(':hover')) aim(0,0); },900);
+})();
+</script>
+
 </body></html>
