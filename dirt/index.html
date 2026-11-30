@@ -196,6 +196,28 @@ footer a:hover{color:var(--red)}
 .lb-nav:hover{background:var(--red)}
 .lb-prev{left:14px}.lb-next{right:14px}
 @media (max-width:640px){.lb-nav{top:auto;bottom:14px;transform:none;width:44px;height:44px}}
+
+/* ===== Into the poster: scroll dives through the poster into the field, then the synopsis lights up word by word ===== */
+.dz{position:relative;background:#0b0b0b;color:#F0EEE9}
+.dz-stick{position:relative;overflow:hidden;min-height:70vh;display:grid;align-items:end}
+.dz-field{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:#0b0b0b;cursor:zoom-in}
+.dz-field img{width:100%;height:100%;object-fit:cover;object-position:78% 50%;filter:grayscale(1) contrast(1.05) brightness(var(--fb,.75))}
+.dz-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(11,11,11,.15) 0%,rgba(11,11,11,.35) 45%,rgba(11,11,11,.88) 100%)}
+.dz-poster{display:none}
+.dz-text{position:relative;z-index:2;padding-block:clamp(48px,8vw,110px);pointer-events:none;width:100%}
+.dz-text h2{color:#F0EEE9;font-size:clamp(28px,3.4vw,40px);font-weight:800;line-height:1.05;margin:0 0 clamp(16px,2.4vw,26px)}
+.dz-text h2 small{display:block;font-size:13px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin-bottom:10px}
+.dz-syn{color:#F0EEE9;max-width:34ch;font-weight:600;text-wrap:pretty}
+.dz-syn .dw{transition:opacity .25s ease,color .25s ease}
+@media (max-width:700px){ .dz-stick{align-items:start} .dz-text{padding-top:clamp(64px,12vh,110px)} .dz-shade{background:linear-gradient(0deg,rgba(11,11,11,.1) 0%,rgba(11,11,11,.3) 45%,rgba(11,11,11,.9) 100%)} }
+html.dzjs .dz{height:340vh}
+html.dzjs .dz-stick{position:sticky;top:0;height:100vh;height:100svh}
+html.dzjs .dz-poster{display:block;position:absolute;left:50%;top:50%;height:min(62vh,640px);width:auto;aspect-ratio:1333/2000;translate:-50% -50%;box-shadow:10px 10px 0 var(--red);transform-origin:50% 41%;z-index:3;pointer-events:none;will-change:transform,opacity}
+html.dzjs .dz-field,html.dzjs .dz-shade{opacity:0}
+html.dzjs .dz-syn .dw{opacity:.14}
+html.dzjs .dz-syn .dw.on{opacity:1}
+html.dzjs .dz-syn .dw.hot{color:var(--red)}
+html.dzjs .dz-text h2,html.dzjs .dz-syn{opacity:0}
 </style>
 </head>
 <body>
@@ -226,12 +248,15 @@ footer a:hover{color:var(--red)}
     </div>
   </section>
 
-  <button class="wide" type="button" data-full="/still-1.jpg" data-w="1725" data-h="686" data-cap="DIRT · Still 1" aria-label="View still: the boy runs across a misty field"><img src="/still-1-m.jpg" srcset="/still-1-m.jpg 900w, /still-1.jpg 1725w" sizes="100vw" alt="The boy runs across a misty field" width="1725" height="686" loading="lazy" decoding="async"></button>
-
-  <section class="block" id="synopsis">
-    <div class="wrap">
-      <h2><small>01</small>Synopsis</h2>
-      <p class="synopsis">In a village in Wayanad, an eleven-year-old Adivasi boy runs to the playground to join a football game, only to be turned away. Over one afternoon he watches the same exclusion fall on his mother and father, until a final humiliation in a paddy field pushes him to answer back with the only thing he has.</p>
+  <section class="dz" id="synopsis" aria-labelledby="dz-h">
+    <div class="dz-stick">
+      <button class="dz-field" type="button" data-full="/still-1.jpg" data-w="1725" data-h="686" data-cap="DIRT · Still 1" aria-label="View still: the boy runs across a misty field"><img src="/still-1-m.jpg" srcset="/still-1-m.jpg 900w, /still-1.jpg 1725w" sizes="100vw" alt="The boy runs across a misty field" width="1725" height="686" decoding="async"></button>
+      <span class="dz-shade" aria-hidden="true"></span>
+      <img class="dz-poster" src="/dirt-poster-m.jpg" srcset="/dirt-poster-m.jpg 800w, /dirt-poster.jpg 1333w" sizes="(max-width:819px) 90vw, 1333px" alt="" aria-hidden="true" width="1333" height="2000" decoding="async">
+      <div class="dz-text wrap">
+        <h2 id="dz-h"><small>01</small>Synopsis</h2>
+        <p class="synopsis dz-syn">In a village in Wayanad, an eleven-year-old Adivasi boy runs to the playground to join a football game, only to be turned away. Over one afternoon he watches the same exclusion fall on his mother and father, until a final humiliation in a paddy field pushes him to answer back with the only thing he has.</p>
+      </div>
     </div>
   </section>
 
@@ -432,6 +457,39 @@ footer a:hover{color:var(--red)}
     var stop=function(){ drag=false; sheet.classList.remove('dragging'); }; loupe.addEventListener('pointerup',stop); loupe.addEventListener('pointercancel',stop);
   }
   if('IntersectionObserver' in window){ var io=new IntersectionObserver(function(es){ if(es[0].isIntersecting){ sheet.classList.add('in'); io.disconnect(); } },{threshold:.25}); io.observe(sheet); } else sheet.classList.add('in');
+})();
+</script>
+<script>
+/* Into the poster: the poster grows until you are inside it, the field takes over, then the synopsis lights up as you read */
+(function(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var sec=document.querySelector('.dz'); if(!sec) return;
+  var stick=sec.querySelector('.dz-stick'), po=sec.querySelector('.dz-poster'), field=sec.querySelector('.dz-field'), fimg=field.querySelector('img'), shade=sec.querySelector('.dz-shade'), h2=sec.querySelector('.dz-text h2'), syn=sec.querySelector('.dz-syn');
+  document.documentElement.classList.add('dzjs');
+  var words=syn.textContent.trim().split(/\s+/); syn.textContent='';
+  var hot={humiliation:1,paddy:1,field:1,answer:1,back:1};
+  var ws=words.map(function(w,i){ var s=document.createElement('span'); s.className='dw'; s.textContent=w; if(hot[w.replace(/[^a-z]/gi,'').toLowerCase()]&&i>40) s.dataset.hot=1; syn.appendChild(s); syn.appendChild(document.createTextNode(' ')); return s; });
+  function clamp(v,a,b){ return v<a?a:v>b?b:v; } function eo(t){ return 1-Math.pow(1-t,3); }
+  var top=0,H=1,cover=6,lit=-1,raf=0,lastP=-1;
+  function measure(){ var r=sec.getBoundingClientRect(); top=r.top+window.scrollY; H=Math.max(1,sec.offsetHeight-innerHeight);
+    var w=po.offsetWidth||1, h=po.offsetHeight||1; cover=Math.max(innerWidth/w,innerHeight/h)*1.3; lastP=-1; paint(); }
+  function paint(){ raf=0;
+    var p=clamp((window.scrollY-top)/H,0,1); if(Math.abs(p-lastP)<.0008) return; lastP=p;
+    // 1. dive into the poster
+    var z=clamp((p-.02)/.3,0,1), s=1+(cover-1)*Math.pow(z,2.3);
+    po.style.transform='scale('+s.toFixed(3)+')';
+    var f=clamp((p-.2)/.12,0,1); po.style.opacity=(1-f).toFixed(3); field.style.opacity=f.toFixed(3); shade.style.opacity=f.toFixed(3);
+    fimg.style.transform='scale('+(1.15-.15*eo(clamp((p-.2)/.4,0,1))).toFixed(4)+')';
+    // 2. the synopsis lights up word by word, and the field brightens behind it
+    var r=clamp((p-.36)/.56,0,1), k=Math.round(r*ws.length);
+    var tv=clamp((p-.3)/.06,0,1).toFixed(3); h2.style.opacity=tv; syn.style.opacity=tv;
+    if(k!==lit){ var a=lit<0?0:Math.min(k,lit), b=lit<0?ws.length:Math.max(k,lit); for(var i=a;i<b;i++){ ws[i].classList.toggle('on',i<k); ws[i].classList.toggle('hot',i<k&&!!ws[i].dataset.hot); } lit=k; }
+    fimg.style.setProperty('--fb',(.32+.48*r).toFixed(3));
+  }
+  addEventListener('scroll',function(){ if(!raf) raf=requestAnimationFrame(paint); },{passive:true});
+  addEventListener('resize',measure); addEventListener('load',measure);
+  if('ResizeObserver' in window) new ResizeObserver(function(){ measure(); }).observe(document.body);
+  measure();
 })();
 </script>
 </body>
