@@ -987,6 +987,24 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 .member.flip:hover .m-inner{box-shadow:none}
 .member.flip:hover .m-front{box-shadow:6px 6px 0 var(--red)}
 </style>
+<style id="f3d-css">
+/* ===== Founders: a real film reel and a real turntable, built in 3D ===== */
+.o3{position:relative;perspective:900px;touch-action:pan-y;cursor:grab;-webkit-tap-highlight-color:transparent}
+.o3.grab{cursor:grabbing}
+.o3 *{position:absolute;transform-style:preserve-3d}
+.o3 svg{display:block}
+.o3-obj{left:50%;top:50%;width:0;height:0}
+.reel3d{width:clamp(130px,22vw,220px);aspect-ratio:1}
+.deck3d{width:clamp(180px,30vw,300px);aspect-ratio:1.25/1}
+.o3 .face{backface-visibility:visible}
+/* the record turns and the arm swings over when you are on Ricky's side, just like before */
+.d3-rec{animation:d3spin 1.8s linear infinite;animation-play-state:paused}
+@keyframes d3spin{to{rotate:360deg}}
+.half:hover .d3-rec,.half.live .d3-rec{animation-play-state:running}
+.d3-arm{transition:rotate .7s cubic-bezier(.3,.7,.3,1)}
+.half:hover .d3-arm,.half.live .d3-arm{rotate:27deg}
+@media (prefers-reduced-motion:reduce){ .d3-rec{animation:none} .d3-arm{transition:none} }
+</style>
 </head>
 <body>
 
@@ -1173,28 +1191,14 @@ html.d3 .t-deck .sleeve{visibility:hidden}
       </div>
       <div class="pair">
         <div class="half">
-          <svg class="f-reel" viewBox="0 0 100 100" aria-hidden="true"><g class="reel-spin"><use href="#reel"/></g></svg>
-          <span class="proj" aria-hidden="true"><span class="beam"></span><span class="screen"><img src="proj-1.jpg" alt="" width="420" height="167" loading="lazy" decoding="async"></span></span>
+          <div class="o3 reel3d" aria-hidden="true"></div>
           <p class="label barrel">The first barrel · Picture</p>
           <h3>Roddick Vincent</h3>
           <p class="role">Filmmaker, co-founder</p>
           <p>Stories told in frames. A writer and director who wants the image to listen as much as it speaks.</p>
         </div>
         <div class="half">
-          <svg class="deck" viewBox="0 0 132 100" aria-hidden="true">
-            <g class="record-spin">
-              <use href="#record" width="100" height="100"/>
-              <path d="M50 8 A42 42 0 0 1 86 28" fill="none" stroke="#F0EEE9" stroke-opacity=".22" stroke-width="2.4" stroke-linecap="round"/>
-              <circle cx="50" cy="39.5" r="2.2" fill="#111111"/>
-            </g>
-            <g class="arm">
-              <rect x="114" y="1" width="8" height="7" rx="1.5" fill="var(--ink)"/>
-              <line x1="118" y1="12" x2="118" y2="66" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>
-              <rect x="114.5" y="64" width="7" height="11" rx="1.2" fill="var(--red)" stroke="#F0EEE9" stroke-width=".8"/>
-              <circle cx="118" cy="12" r="6" fill="var(--ink)"/>
-              <circle cx="118" cy="12" r="2.6" fill="var(--red)"/>
-            </g>
-          </svg>
+          <div class="o3 deck3d" aria-hidden="true"></div>
           <p class="label barrel">The second barrel · Sound</p>
           <h3>Ricky Reji</h3>
           <p class="role">Composer, co-founder</p>
@@ -2510,7 +2514,7 @@ html.d3 .t-deck .sleeve{visibility:hidden}
   /* 5. the two barrels collide: Roddick's reel and Ricky's record roll in from opposite edges into the founders' row */
   (function(){
     var halves=$$('#atelier .half'); if(halves.length<2) return;
-    var a=$('svg.f-reel',halves[0])||$('svg',halves[0]), b=$('svg.deck',halves[1])||$('svg',halves[1]);
+    var a=$('.o3',halves[0]), b=$('.o3',halves[1]); if(!a||!b) return;
     track([halves[0]],function(o,p){
       var t=eo(p), x=(1-t)*Math.min(innerWidth*.42,520);
       a.style.translate=(-x).toFixed(1)+'px 0'; b.style.translate=x.toFixed(1)+'px 0';
@@ -2749,4 +2753,90 @@ html.d3 .t-deck .sleeve{visibility:hidden}
   T.measure();
 })();
 </script>
+<script id="f3d-js">
+/* Founders in 3D: Roddick's reel and Ricky's turntable are solid objects. Drag (or swipe) to turn them; they also turn a little as you scroll. */
+(function(){
+  var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reelBox=document.querySelector('.reel3d'), deckBox=document.querySelector('.deck3d'); if(!reelBox||!deckBox) return;
+  var NS='http://www.w3.org/2000/svg';
+  function el(cls,css,parent,html){ var d=document.createElement('div'); d.className=cls; if(css) d.style.cssText=css; if(html) d.innerHTML=html; (parent||null)&&parent.appendChild(d); return d; }
+  function use(id,size,color,extra){ return '<svg viewBox="0 0 100 100" width="'+size+'" height="'+size+'" style="color:'+color+';'+(extra||'')+'"><use href="#'+id+'"/></svg>'; }
+  function circle(d,color){ return '<svg viewBox="0 0 100 100" width="'+d+'" height="'+d+'"><circle cx="50" cy="50" r="50" fill="'+color+'"/></svg>'; }
+
+  /* ---- the reel: two flanges with the five holes, a red hub between them ---- */
+  var reel={obj:null,axle:null,ry:32,rx:-8,spin:0,so:0};
+  function buildReel(){
+    reelBox.textContent=''; var S=reelBox.clientWidth||200, T=Math.round(S*.24);
+    var obj=el('o3-obj','transform:rotateX('+reel.rx+'deg) rotateY('+reel.ry+'deg)',reelBox), ax=el('o3-axle','',obj);
+    function flange(z,flip,col){ var f=el('face','left:'+(-S/2)+'px;top:'+(-S/2)+'px;width:'+S+'px;height:'+S+'px;transform:translateZ('+z+'px)'+(flip?' rotateY(180deg)':''),ax,use('reel',S,col)); return f; }
+    // back flange and its thickness
+    flange(-T/2,true,'#111'); flange(-T/2+1.5,false,'#2a2a2a'); flange(-T/2+3,false,'#1c1c1c');
+    // the hub: a red drum between the flanges
+    var hd=Math.round(S*.36), n=Math.max(8,Math.round(T/3));
+    for(var i=0;i<=n;i++){ var z=-T/2+3+(T-6)*i/n; el('face','left:'+(-hd/2)+'px;top:'+(-hd/2)+'px;width:'+hd+'px;height:'+hd+'px;transform:translateZ('+z.toFixed(1)+'px)',ax,circle(hd,i===n?'#E2231A':'#9e140d')); }
+    // front flange and its thickness
+    flange(T/2-3,false,'#1c1c1c'); flange(T/2-1.5,false,'#2a2a2a'); flange(T/2,false,'#111');
+    reel.obj=obj; reel.axle=ax; paintReel();
+  }
+  function paintReel(){ if(!reel.obj) return; reel.obj.style.transform='rotateX('+reel.rx+'deg) rotateY('+(reel.ry+reel.so).toFixed(2)+'deg)'; reel.axle.style.transform='rotateZ('+reel.spin.toFixed(2)+'deg)'; }
+
+  /* ---- the turntable: a plinth, a platter, the record, and a tonearm ---- */
+  var deck={obj:null,rz:-18,tilt:54,so:0};
+  function buildDeck(){
+    deckBox.textContent=''; var Wd=Math.round(deckBox.clientWidth*.86)||240, D=Math.round(Wd*.76), H=Math.round(Wd*.085);
+    var obj=el('o3-obj','',deckBox), plane=el('d3-plane','left:'+(-Wd/2)+'px;top:'+(-D/2)+'px;width:'+Wd+'px;height:'+D+'px;transform-origin:50% 50%',obj);
+    var base='width:'+Wd+'px;';
+    // plinth: four sides and a top
+    el('face','left:0;top:0;width:'+Wd+'px;height:'+H+'px;background:#8f120c;transform-origin:0 0;transform:rotateX(90deg)',plane);
+    el('face','left:0;top:'+D+'px;width:'+Wd+'px;height:'+H+'px;background:#E2231A;transform-origin:0 0;transform:rotateX(90deg)',plane);
+    el('face','left:0;top:0;width:'+H+'px;height:'+D+'px;background:#b0160f;transform-origin:0 0;transform:rotateY(-90deg)',plane);
+    el('face','left:'+Wd+'px;top:0;width:'+H+'px;height:'+D+'px;background:#b0160f;transform-origin:0 0;transform:rotateY(-90deg)',plane);
+    var top=el('face','left:0;top:0;width:'+Wd+'px;height:'+D+'px;background:#151515;box-shadow:inset 0 0 0 1.5px #2b2b2b;transform:translateZ('+H+'px)',plane);
+    // platter and record
+    var P=Math.round(D*.86), px=Math.round(D*.07), py=Math.round((D-P)/2);
+    for(var i=0;i<4;i++) el('face','left:'+px+'px;top:'+py+'px;width:'+P+'px;height:'+P+'px;transform:translateZ('+(H+1+i*1.6)+'px)',plane,circle(P,i===3?'#2b2b2b':'#0c0c0c'));
+    var rec=el('face d3-rec','left:'+px+'px;top:'+py+'px;width:'+P+'px;height:'+P+'px;transform:translateZ('+(H+7.5)+'px)',plane,use('record',P,'#111'));
+    // the tonearm: a post, an arm and a red head, pivoting at the back corner
+    var ax=Math.round(Wd*.86), ay=Math.round(D*.14), L=Math.round(D*.66), post=Math.round(Wd*.07);
+    for(var j=0;j<5;j++) el('face','left:'+(ax-post/2)+'px;top:'+(ay-post/2)+'px;width:'+post+'px;height:'+post+'px;transform:translateZ('+(H+1+j*2.4)+'px)',plane,circle(post,j===4?'#E2231A':'#1d1d1d'));
+    var arm=el('d3-arm','left:'+ax+'px;top:'+ay+'px;width:0;height:0;transform:translateZ('+(H+13)+'px)',plane);
+    el('face','left:-2px;top:0;width:4px;height:'+L+'px;background:#111;border-radius:2px;box-shadow:0 0 0 1px #2b2b2b',arm);
+    el('face','left:-5px;top:'+(L-4)+'px;width:10px;height:16px;background:#E2231A;border-radius:2px;transform:translateZ(-4px)',arm);
+    deck.obj=obj; deck.plane=plane; paintDeck();
+  }
+  function paintDeck(){ if(!deck.obj) return; deck.obj.style.transform='rotateX('+deck.tilt+'deg) rotateZ('+(deck.rz+deck.so).toFixed(2)+'deg)'; }
+
+  /* ---- turning them: drag or swipe, with momentum; the reel spins on its axle when tapped ---- */
+  function turner(box,get,set,paint,onTap){
+    var v=0,raf=0,drag=null,last=0;
+    function frame(t){ raf=0; var dt=last?Math.min(.05,(t-last)/1000):.016; last=t; if(!drag){ set(get()+v*dt); v*=Math.exp(-dt*2.2); if(Math.abs(v)<3) v=0; } paint(); if(v||drag) raf=requestAnimationFrame(frame); else last=0; }
+    function go(){ if(!raf) raf=requestAnimationFrame(frame); }
+    box.addEventListener('pointerdown',function(e){ if(e.pointerType!=='mouse'||e.button!==0) return; e.preventDefault(); drag={x:e.clientX,a:get(),t:performance.now(),lx:e.clientX,moved:0}; box.classList.add('grab'); try{ box.setPointerCapture(e.pointerId); }catch(_){} v=0; go(); });
+    box.addEventListener('pointermove',function(e){ if(!drag||e.pointerType!=='mouse') return; var now=performance.now(), dx=e.clientX-drag.lx; drag.moved+=Math.abs(dx); v=v*.5+(dx*.6/Math.max(8,now-drag.t)*1000)*.5; drag.t=now; drag.lx=e.clientX; set(drag.a+(e.clientX-drag.x)*.6); });
+    box.addEventListener('pointerup',function(){ if(!drag) return; var m=drag.moved; if(performance.now()-drag.t>90) v=0; drag=null; box.classList.remove('grab'); go(); if(m<4&&onTap) onTap(); });
+    var ts=null;
+    box.addEventListener('touchstart',function(e){ var t=e.touches[0]; ts={x:t.clientX,y:t.clientY,a:get(),mode:0,t:performance.now(),lx:t.clientX}; },{passive:true});
+    box.addEventListener('touchmove',function(e){ if(!ts) return; var t=e.touches[0], dx=t.clientX-ts.x, dy=t.clientY-ts.y;
+      if(!ts.mode&&Math.abs(dx)+Math.abs(dy)>8) ts.mode=Math.abs(dy)>Math.abs(dx)?1:2; if(ts.mode!==2) return;
+      var now=performance.now(); v=((t.clientX-ts.lx)*.6/Math.max(8,now-ts.t))*1000; ts.t=now; ts.lx=t.clientX; set(ts.a+dx*.6); paint(); },{passive:true});
+    box.addEventListener('touchend',function(){ if(!ts) return; var m=ts.mode; ts=null; if(m===2) go(); else if(!m&&onTap) onTap(); },{passive:true});
+    return {go:go};
+  }
+  buildReel(); buildDeck();
+  if(RM) return;
+  var spinV=0, spinRaf=0, sl=0;
+  function spinFrame(t){ spinRaf=0; var dt=sl?Math.min(.05,(t-sl)/1000):.016; sl=t; reel.spin+=spinV*dt; spinV*=Math.exp(-dt*1.4); if(Math.abs(spinV)<8){ spinV=0; sl=0; } paintReel(); if(spinV) spinRaf=requestAnimationFrame(spinFrame); }
+  turner(reelBox,function(){ return reel.ry; },function(a){ reel.ry=a; },paintReel,function(){ spinV+=720; if(!spinRaf) spinRaf=requestAnimationFrame(spinFrame); });
+  turner(deckBox,function(){ return deck.rz; },function(a){ deck.rz=a; },paintDeck,null);
+  reelBox.dataset.cursor='Drag'; deckBox.dataset.cursor='Drag';
+  // a slow turn as the section scrolls past
+  var T=window.__tsb;
+  if(T){ var top=0,h=1,base=null,lastY=-1;
+    T.add({measure:function(){ var r=reelBox.getBoundingClientRect(); top=r.top+window.scrollY; h=r.height; },frame:function(){
+      var c=(top+h/2-T.S.y-T.S.vh/2)/T.S.vh; if(c<-1.3||c>1.3) return false; if(Math.abs(c-lastY)<.002) return false;
+      lastY=c; reel.so=c*-28; deck.so=c*-22; paintReel(); paintDeck(); return false; }}); }
+  var bw=innerWidth; window.addEventListener('resize',function(){ if(Math.abs(innerWidth-bw)>40){ bw=innerWidth; buildReel(); buildDeck(); } });
+})();
+</script>
+
 </body></html>
