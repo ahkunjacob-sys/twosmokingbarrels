@@ -987,6 +987,21 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 .member.flip:hover .m-inner{box-shadow:none}
 .member.flip:hover .m-front{box-shadow:6px 6px 0 var(--red)}
 </style>
+<style id="tt-css">
+/* ===== Work on a turntable: the four projects stand around a circle; scrolling (or dragging) turns the next one to the front ===== */
+.tt{position:relative;margin-top:clamp(24px,4vw,48px)}
+.tt-stick{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,2.4vh,26px);perspective:1700px;overflow:hidden;touch-action:pan-y}
+.tt-ring{position:relative;transform-style:preserve-3d;will-change:transform}
+.tt-slot{position:absolute;left:0;top:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:opacity .2s linear}
+.tt-slot > *{width:100%;margin:0}
+.tt-slot:not(.front){pointer-events:none}
+.tt-nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;z-index:5}
+.tt-nav button{border:1.5px solid var(--ink);background:transparent;color:var(--ink);font:700 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:7px 11px;cursor:pointer;transition:background .15s,color .15s,transform .16s var(--ease-out)}
+.tt-nav button:active{transform:scale(.97)}
+.tt-nav button[aria-current="true"]{background:var(--ink);color:var(--paper)}
+.tt-nav b{color:var(--red);margin-right:6px}
+@media (max-width:600px){ .tt-nav{order:-1} .tt-nav button{padding:6px 8px;font-size:11px} .tt-nav button span{display:none} .tt-stick{justify-content:flex-start;padding-top:14px} }
+</style>
 </head>
 <body>
 
@@ -2462,6 +2477,59 @@ html.d3 .t-deck .sleeve{visibility:hidden}
   measure(); wake();
 })();
 </script>
+<script id="tt-js">
+(function(){
+  var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches; if(RM) return;
+  var T=window.__tsb, grid=document.querySelector('#work .work-grid'); if(!grid||!T) return;
+  var $=function(s,r){ return (r||document).querySelector(s); };
+  var cards=[$('.work-card.dirt',grid),$('#ph-card'),$('.geo-card',grid),$('.work-open',grid)].filter(Boolean); if(cards.length<3) return;
+  var names=['DIRT','Perfect Human','Geometry of Choice','Next project'];
+  var n=cards.length, step=360/n;
+  var tt=document.createElement('div'); tt.className='tt';
+  tt.innerHTML='<div class="tt-stick"><div class="tt-ring"></div><div class="tt-nav" role="group" aria-label="Work"></div></div>';
+  var ring=$('.tt-ring',tt), nav=$('.tt-nav',tt), stick=$('.tt-stick',tt);
+  var slots=cards.map(function(c,i){ var s=document.createElement('div'); s.className='tt-slot'; s.appendChild(c); ring.appendChild(s);
+    var b=document.createElement('button'); b.type='button'; b.innerHTML='<b>0'+(i+1)+'</b><span>'+(names[i]||'')+'</span>'; b.setAttribute('aria-label',(names[i]||'Project')+', project '+(i+1)+' of '+n); nav.appendChild(b);
+    b.addEventListener('click',function(){ goTo(i); }); return s; });
+  grid.parentNode.insertBefore(tt,grid);
+  var W=500,R=250,top=0,H=1,SEG=1,lastA=1e9,front=-1, btns=[].slice.call(nav.children);
+  function measure(){
+    W=Math.min(innerWidth<760?innerWidth*.84:560,560); R=W/2/Math.tan(Math.PI/n)+40;
+    ring.style.width=W+'px'; var mh=0;
+    slots.forEach(function(s){ s.style.width=W+'px'; mh=Math.max(mh,s.offsetHeight); });
+    var avail=innerHeight-(innerWidth<760?200:120); var sc=mh>avail?avail/mh:1; ring.style.height=mh+'px'; ring.dataset.sc=sc;
+    SEG=innerHeight*.75; tt.style.height=(innerHeight+SEG*(n-1))+'px';
+    var r=tt.getBoundingClientRect(); top=r.top+window.scrollY; H=tt.offsetHeight-innerHeight; lastA=1e9;
+  }
+  function angleFor(p){ var x=p*(n-1), i=Math.min(n-2,Math.floor(x)), t=x-i; if(x>=n-1){ i=n-1; t=0; }
+    var e=t<.22?0:t>.78?1:(function(u){ return u*u*(3-2*u); })((t-.22)/.56); return (i+e)*step; }
+  function paint(a){
+    var sc=+ring.dataset.sc||1;
+    ring.style.transform='scale('+sc.toFixed(3)+') translateZ('+(-R).toFixed(1)+'px) rotateY('+(-a).toFixed(2)+'deg)';
+    var f=Math.round(a/step)%n;
+    slots.forEach(function(s,i){ var d=((i*step-a)%360+540)%360-180, c=Math.cos(d*Math.PI/180);
+      s.style.transform='translateY(-50%) rotateY('+(i*step)+'deg) translateZ('+R.toFixed(1)+'px)';
+      s.style.opacity=(c<=0?0:(.15+.85*Math.pow(c,1.6))).toFixed(3); s.classList.toggle('front',i===f); s.setAttribute('aria-hidden',i===f?'false':'true'); });
+    if(f!==front){ front=f; btns.forEach(function(b,i){ b.setAttribute('aria-current',i===f?'true':'false'); }); }
+  }
+  function goTo(i){ var target=top+(i/(n-1))*H; window.scrollTo({top:target,behavior:'smooth'}); }
+  T.add({measure:measure,frame:function(){ var y=T.S.y; if(y<top-T.S.vh||y>top+H+T.S.vh) return false;
+    var a=angleFor(Math.max(0,Math.min(1,(y-top)/Math.max(1,H)))); if(Math.abs(a-lastA)<.05) return false; lastA=a; paint(a); return false; }});
+  // dragging sideways turns it by scrolling the page, so scroll and drag always agree; letting go settles on the nearest project
+  var drag=null;
+  function settle(){ var p=Math.max(0,Math.min(1,(window.scrollY-top)/Math.max(1,H))); goTo(Math.round(p*(n-1))); }
+  stick.addEventListener('pointerdown',function(e){ if(e.pointerType!=='mouse'||e.button!==0||e.target.closest('a,button,input,select,.t-bar,.arm-hit,.strip-viewport,.geo-spot')) return; drag={x:e.clientX,y0:window.scrollY,m:0}; });
+  window.addEventListener('pointermove',function(e){ if(!drag) return; var dx=e.clientX-drag.x; drag.m=Math.abs(dx); if(drag.m>4){ e.preventDefault(); window.scrollTo(0,drag.y0-dx*(H/(n-1))/(W*.9)); } });
+  window.addEventListener('pointerup',function(){ if(!drag) return; var moved=drag.m>4; drag=null; if(moved){ settle(); stick.addEventListener('click',function k(ev){ ev.stopPropagation(); ev.preventDefault(); stick.removeEventListener('click',k,true); },true); } });
+  var ts=null;
+  stick.addEventListener('touchstart',function(e){ var t=e.touches[0]; ts={x:t.clientX,y:t.clientY,y0:window.scrollY,mode:0}; },{passive:true});
+  stick.addEventListener('touchmove',function(e){ if(!ts) return; var t=e.touches[0], dx=t.clientX-ts.x, dy=t.clientY-ts.y;
+    if(!ts.mode&&Math.abs(dx)+Math.abs(dy)>10) ts.mode=Math.abs(dx)>Math.abs(dy)*1.2?2:1; if(ts.mode===2) window.scrollTo(0,ts.y0-dx*(H/(n-1))/(W*.8)); },{passive:true});
+  stick.addEventListener('touchend',function(){ if(ts&&ts.mode===2) settle(); ts=null; },{passive:true});
+  T.measure();
+})();
+</script>
+
 <script id="apple-js">
 /* Scroll motion layered onto the existing layout. Every value comes straight from the scroll position,
    so it plays forwards as you go down and rewinds as you come back up. Nothing is pinned or moved to a new place. */
