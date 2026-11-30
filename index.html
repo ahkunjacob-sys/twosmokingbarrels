@@ -856,12 +856,12 @@ html.film .tc{background:#F0EEE9;color:#111}
 @keyframes seatwait{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 
 /* rolling end credits */
-.roll{position:relative;height:260vh;background:#111;color:#F0EEE9}
-.roll-stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:flex;justify-content:center}
-.roll-stick::before,.roll-stick::after{content:"";position:absolute;left:0;right:0;height:22%;z-index:2;pointer-events:none}
+.roll{position:relative;overflow:hidden;padding-block:clamp(64px,10vw,120px) clamp(72px,10vw,128px);background:#111;color:#F0EEE9}
+.roll-stick{position:relative;overflow:visible;display:flex;justify-content:center}
+.roll-stick::before,.roll-stick::after{display:none;content:"";position:absolute;left:0;right:0;height:22%;z-index:2;pointer-events:none}
 .roll-stick::before{top:0;background:linear-gradient(#111,rgba(17,17,17,0))}
 .roll-stick::after{bottom:0;background:linear-gradient(rgba(17,17,17,0),#111)}
-.roll-list{position:absolute;top:0;width:min(640px,calc(100% - 32px));text-align:center;display:grid;gap:clamp(44px,7vh,72px);padding-block:8vh}
+.roll-list{position:relative;width:min(640px,calc(100% - 32px));text-align:center;display:grid;gap:clamp(44px,7vh,72px);padding-block:0}
 .r-pre{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--red);font-weight:700;margin:0}
 .r-big{font-weight:900;font-size:clamp(40px,7vw,84px);line-height:.92;letter-spacing:-0.045em;margin:0}
 .r-big em{font-style:normal;color:var(--red)}
@@ -1420,15 +1420,11 @@ html.film .filmfx{display:block}
       </div>
     </div>
   </section>
-  <section class="roll" id="credits" aria-label="Credits">
+  <section class="roll" id="credits" aria-label="Two Smoking Barrels">
     <div class="roll-stick">
       <div class="roll-list">
         <div class="dust-wrap" aria-hidden="true"><canvas class="dust" id="dust"></canvas><span class="dust-hint"><span class="k-desk">Move through it</span><span class="k-touch">Touch it</span></span></div>
         <p class="r-big">Picture <em>+</em> sound,<br>made together.</p>
-        <div class="r-grp" id="roll-cast"><h3>The members</h3></div>
-        <div class="r-grp"><h3>The work</h3><div class="r-row"><span>Short film</span><span>DIRT</span></div><div class="r-row"><span>Track</span><span>Perfect Human</span></div><div class="r-row"><span>Upcoming</span><span>The Geometry of Choice</span></div></div>
-        <div class="r-grp r-you"><h3>Seat <span id="roll-you-n">07</span></h3><div><a href="https://tally.so/r/GeK9DQ" target="_blank" rel="noopener" data-cursor="Join">Your name here →</a></div></div>
-        <p class="r-end">The end. Or the opening scene<i aria-hidden="true"></i></p>
       </div>
     </div>
   </section>
@@ -2337,8 +2333,9 @@ html.film .filmfx{display:block}
       if('IntersectionObserver' in window) new IntersectionObserver(function(es){ inView=es[0].isIntersecting; if(inView&&!settled) go(); },{rootMargin:'80px'}).observe(cv); else inView=true;
       build();
     }
-    if(RM) return;
-    var top=0,H=1,LH=1,bw=innerWidth,y0=0;
+    // no rolling credits any more: the logo and the line just sit at the end of the page
+    var bw=innerWidth; window.addEventListener('resize',function(){ if(Math.abs(innerWidth-bw)>40){ bw=innerWidth; build(); } }); return;
+    var top=0,H=1,LH=1,y0=0;
     subs.push({measure:function(){ var b=roll.getBoundingClientRect(); top=b.top+S.y; H=roll.offsetHeight-S.vh; LH=list.offsetHeight; if(Math.abs(innerWidth-bw)>40){ bw=innerWidth; build(); }
         var pt=parseFloat(getComputedStyle(list).paddingTop)||0; y0=S.vh/2-(pt+Hh/2); },frame:function(){
       if(S.y<top-S.vh||S.y>top+H+S.vh) return false;
