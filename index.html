@@ -987,6 +987,36 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 .member.flip:hover .m-inner{box-shadow:none}
 .member.flip:hover .m-front{box-shadow:6px 6px 0 var(--red)}
 </style>
+<style id="fx2-css">
+/* ===== Founders, second pass: the headline stands up, each founder gets a shadow box, and film runs from the reel into the record ===== */
+/* 4. the headline lines stand up from the page and lie back down */
+
+.l3{display:block;width:fit-content;max-width:100%;transform-origin:50% 100%;will-change:transform}
+/* 3. shadow boxes */
+.fbox{position:relative;display:block;width:max-content;justify-self:start;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.23,1,.32,1);--bd:46px;padding:16px}
+.half:first-child .fbox{transform:perspective(900px) rotateY(7deg) rotateX(3deg)}
+.half:last-child .fbox{transform:perspective(900px) rotateY(-7deg) rotateX(3deg)}
+.half:first-child:hover .fbox,.half:first-child.live .fbox{transform:perspective(900px) rotateY(22deg) rotateX(7deg)}
+.half:last-child:hover .fbox,.half:last-child.live .fbox{transform:perspective(900px) rotateY(-22deg) rotateX(7deg)}
+.fbox > svg.f-reel,.fbox > svg.deck{position:relative;display:block;transform:translateZ(14px)}
+.fb-w{position:absolute;pointer-events:none;backface-visibility:visible}
+.fb-back{inset:0;transform:translateZ(calc(var(--bd) * -1));background:#e4e0d7;box-shadow:inset 0 0 30px rgba(0,0,0,.14)}
+.fb-l{top:0;bottom:0;left:0;width:var(--bd);transform-origin:0 50%;transform:rotateY(90deg);background:linear-gradient(90deg,#d8d3c8,#cbc5b9)}
+.fb-r{top:0;bottom:0;right:0;width:var(--bd);transform-origin:100% 50%;transform:rotateY(-90deg);background:linear-gradient(270deg,#d8d3c8,#c4beb2)}
+.fb-t{left:0;right:0;top:0;height:var(--bd);transform-origin:50% 0;transform:rotateX(-90deg);background:linear-gradient(180deg,#cfc9bd,#bfb8ab)}
+.fb-b{left:0;right:0;bottom:0;height:var(--bd);transform-origin:50% 100%;transform:rotateX(90deg);background:linear-gradient(0deg,#e1ddd4,#d6d1c6)}
+.fb-rim{inset:0;border:2px solid #111;transform:translateZ(1px)}
+.fb-item{position:absolute;pointer-events:none}
+.fb-frame{width:30%;aspect-ratio:3/2;border:3px solid #111;background:#111;box-shadow:0 6px 10px rgba(0,0,0,.18)}
+.fb-frame img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.1)}
+.fb-frame::before{content:"";position:absolute;left:50%;top:-40px;width:1px;height:40px;background:#111;opacity:.5}
+.fbox .fb-wave{left:6%;right:6%;width:88%;height:30%;aspect-ratio:auto;max-width:none}
+.fb-wave path{fill:none;stroke-linecap:round}
+/* 2. the film that runs from the reel into the record */
+.pair{position:relative}
+.ftrail{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3}
+@media (prefers-reduced-motion:reduce){ .fbox{transition:none} }
+</style>
 </head>
 <body>
 
@@ -2462,6 +2492,86 @@ html.d3 .t-deck .sleeve{visibility:hidden}
   measure(); wake();
 })();
 </script>
+<script id="fx2-js">
+(function(){
+  var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var T=window.__tsb, $=function(s,r){ return (r||document).querySelector(s); }, $$=function(s,r){ return [].slice.call((r||document).querySelectorAll(s)); };
+  function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+  function eo(t){ return 1-Math.pow(1-t,3); }
+  var NS='http://www.w3.org/2000/svg';
+  var pair=$('#atelier .pair'), halves=pair?$$('.half',pair):[]; if(halves.length<2) return;
+  var reel=$('svg.f-reel',halves[0]), deck=$('svg.deck',halves[1]); if(!reel||!deck) return;
+
+  /* ---- 3. shadow boxes: a shallow box behind each object, with film frames hanging in one and sound waves in the other ---- */
+  function boxify(svg,fill){
+    var b=document.createElement('span'); b.className='fbox'; svg.parentNode.insertBefore(b,svg);
+    ['back','l','r','t','b'].forEach(function(k){ var w=document.createElement('span'); w.className='fb-w fb-'+k; w.setAttribute('aria-hidden','true'); b.appendChild(w); });
+    fill(b); b.appendChild(svg);
+    var rim=document.createElement('span'); rim.className='fb-w fb-rim'; rim.setAttribute('aria-hidden','true'); b.appendChild(rim);
+    return b;
+  }
+  var boxR=boxify(reel,function(b){
+    [['proj-1.jpg','8%','14%',-34,-6],['proj-2.jpg','60%','8%',-22,5],['proj-3.jpg','56%','62%',-12,-4]].forEach(function(f){
+      var d=document.createElement('span'); d.className='fb-item fb-frame'; d.setAttribute('aria-hidden','true');
+      d.style.cssText='left:'+f[1]+';top:'+f[2]+';transform:translateZ('+f[3]+'px) rotate('+f[4]+'deg)';
+      d.innerHTML='<img src="'+f[0]+'" alt="" loading="lazy" decoding="async">'; b.appendChild(d); });
+  });
+  var boxD=boxify(deck,function(b){
+    [[-38,'14%','#E2231A',2.2,.0],[-24,'38%','#111',1.6,1.4],[-10,'62%','#E2231A',1.2,2.6]].forEach(function(w,i){
+      var s=document.createElementNS(NS,'svg'); s.setAttribute('class','fb-item fb-wave'); s.setAttribute('viewBox','0 0 200 40'); s.setAttribute('preserveAspectRatio','none'); s.setAttribute('aria-hidden','true');
+      var d='M0 20'; for(var x=0;x<=200;x+=4){ var a=Math.sin(x/200*Math.PI)*(14-i*3); d+=' L'+x+' '+(20+Math.sin(x*.18+w[4])*a).toFixed(1); }
+      s.innerHTML='<path d="'+d+'" stroke="'+w[2]+'" stroke-width="'+w[3]+'" opacity=".85"/>'; s.style.cssText='top:'+w[1]+';transform:translateZ('+w[0]+'px)'; b.appendChild(s); });
+  });
+  // the existing slide-in on scroll now moves the whole box
+  // (apple-js looked up the svgs before this ran, so tell it nothing; the boxes simply carry the svgs with them)
+
+  /* ---- 4. the headline lines stand up, then lie back as you pass ---- */
+  var h2=$('#atelier .sec-head h2'), lines=[];
+  if(h2){
+    var cur=document.createElement('span'); cur.className='l3'; lines.push(cur);
+    [].slice.call(h2.childNodes).forEach(function(n){ if(n.nodeName==='BR'){ h2.removeChild(n); cur=document.createElement('span'); cur.className='l3'; lines.push(cur); } else cur.appendChild(n); });
+    lines.forEach(function(l){ h2.appendChild(l); });
+  }
+
+  /* ---- 2. film from the reel into the record ---- */
+  var svg=document.createElementNS(NS,'svg'); svg.setAttribute('class','ftrail'); svg.setAttribute('aria-hidden','true');
+  svg.innerHTML='<defs><mask id="ft-m" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="6000" height="6000"><path class="ft-mp" fill="none" stroke="#fff" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1"/></mask></defs>'+
+    '<g mask="url(#ft-m)"><path class="ft-a" fill="none" stroke="#111" stroke-linecap="butt"/><path class="ft-b" fill="none" stroke="#F0EEE9" stroke-dasharray="3 5"/></g>'+
+    '<path class="ft-g" fill="none" stroke="#E2231A" stroke-width="1.6" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" stroke-linecap="round"/>';
+  pair.appendChild(svg);
+  var mp=$('.ft-mp',svg), pa=$('.ft-a',svg), pb=$('.ft-b',svg), pg=$('.ft-g',svg), FW=9;
+  function geo(){
+    var pr=pair.getBoundingClientRect(), r=reel.getBoundingClientRect(), d=deck.getBoundingClientRect();
+    var rx=r.left-pr.left+r.width/2, ry=r.top-pr.top+r.height/2, rr=r.width/2;
+    var cx=d.left-pr.left+d.width*(50/132), cy=d.top-pr.top+d.height/2, R=d.height/2;
+    var side=innerWidth>=760, path;
+    FW=Math.max(6,Math.round(rr*.09));
+    if(side){ path='M'+(rx+rr*.2)+' '+(ry-rr*.98)+' C'+(rx+rr*1.8)+' '+(ry-rr*1.9)+' '+(cx-R*1.6)+' '+(cy-R*1.9)+' '+cx+' '+(cy-R*.92); }
+    else { var gx=-9; path='M'+(rx-rr)+' '+ry+' L'+(gx+14)+' '+ry+' Q'+gx+' '+ry+' '+gx+' '+(ry+14)+' L'+gx+' '+(cy-R*1.5)+' C'+gx+' '+(cy-R*1.05)+' '+(cx-R*.9)+' '+(cy-R*1.2)+' '+cx+' '+(cy-R*.92); }
+    var sp='M'+cx+' '+(cy-R*.92); for(var a=0;a<=Math.PI*2*3.2;a+=.08){ var rad=R*(.92-.52*a/(Math.PI*2*3.2)); sp+=' L'+(cx+Math.sin(a)*rad).toFixed(1)+' '+(cy-Math.cos(a)*rad).toFixed(1); }
+    [mp,pa,pb].forEach(function(p){ p.setAttribute('d',path); });
+    mp.setAttribute('stroke-width',FW+4); pa.setAttribute('stroke-width',FW); pb.setAttribute('stroke-width',Math.max(2,FW*.35)); pg.setAttribute('d',sp);
+  }
+  function paint(p){
+    var a=eo(clamp(p/.72,0,1)), g=clamp((p-.68)/.32,0,1);
+    mp.setAttribute('stroke-dashoffset',(1-a).toFixed(4));
+    pg.setAttribute('stroke-dashoffset',(1-g).toFixed(4));
+    if(lines.length){ lines.forEach(function(l,i){ }); }
+  }
+  if(RM){ geo(); paint(1); return; }
+  var top=0,h=1,last=-1,ltop=[];
+  T&&T.add({measure:function(){ geo(); var r=pair.getBoundingClientRect(); top=r.top+window.scrollY; h=r.height; last=-1;
+      ltop=lines.map(function(l){ var o=l.style.transform; l.style.transform=''; var b=l.getBoundingClientRect(); l.style.transform=o; return [b.top+window.scrollY,b.height]; }); },
+    frame:function(){
+      var S=T.S;
+      // headline lines: lying back as they arrive, upright in the middle of the screen, tipping forward as they leave
+      lines.forEach(function(l,i){ var t=ltop[i]; if(!t) return; var c=(t[0]+t[1]/2-S.y)/S.vh; if(c<-.3||c>1.3) return;
+        var ang=c>.62?Math.pow(clamp((c-.62)/.4,0,1),1.5)*62:(c<.2?-Math.pow(clamp((.2-c)/.3,0,1),1.5)*40:0); l.style.transform='perspective(1400px) rotateX('+ang.toFixed(2)+'deg)'; });
+      var p=clamp((S.y+S.vh*.62-top)/(h*.85),0,1); if(Math.abs(p-last)<.002) return false; last=p; paint(p); return false; }});
+  if(T) T.measure();
+})();
+</script>
+
 <script id="apple-js">
 /* Scroll motion layered onto the existing layout. Every value comes straight from the scroll position,
    so it plays forwards as you go down and rewinds as you come back up. Nothing is pinned or moved to a new place. */
@@ -2510,7 +2620,7 @@ html.d3 .t-deck .sleeve{visibility:hidden}
   /* 5. the two barrels collide: Roddick's reel and Ricky's record roll in from opposite edges into the founders' row */
   (function(){
     var halves=$$('#atelier .half'); if(halves.length<2) return;
-    var a=$('svg.f-reel',halves[0])||$('svg',halves[0]), b=$('svg.deck',halves[1])||$('svg',halves[1]);
+    var a=$('.fbox',halves[0])||$('svg.f-reel',halves[0]), b=$('.fbox',halves[1])||$('svg.deck',halves[1]);
     track([halves[0]],function(o,p){
       var t=eo(p), x=(1-t)*Math.min(innerWidth*.42,520);
       a.style.translate=(-x).toFixed(1)+'px 0'; b.style.translate=x.toFixed(1)+'px 0';
