@@ -915,10 +915,11 @@ html.film .filmfx{display:block}
 </style>
 <style id="apple-css">
 /* ===== Scroll motion on the existing layout: nothing pins, nothing moves house; things just travel in with your scroll ===== */
-#atelier,#work,#members,.roll{overflow-x:clip}
+main,#atelier,#work,#members,.roll{overflow-x:clip}
 .wall-wrap{overflow:visible}
 .lw{opacity:.16}
 .lw.on{opacity:1}
+.beliefs .b-text .lw{font-size:inherit;color:inherit;max-width:none}
 @media (prefers-reduced-motion:reduce){ .lw{opacity:1} }
 .sec-head h2{transform-origin:0 100%}
 .r-big{transform-origin:50% 50%}
@@ -946,6 +947,35 @@ html[data-mode="sound"] .wordmark .disc-sp.sp-rec{display:inline-block}
 /* extrusion colours: deep reds on the red hero, greys on the black (Sound) hero */
 .hero{--x0:#a8150e;--x1:#3d0603}
 html[data-mode="sound"] .hero{--x0:#4a4a4a;--x1:#161616}
+</style>
+<style id="depth-css">
+/* ===== Depth: cards, symbols and the record sleeve behave like physical objects ===== */
+.tilt3d{position:relative}
+.sheen{position:absolute;inset:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .35s ease;background:radial-gradient(circle at var(--sx,50%) var(--sy,50%),rgba(255,255,255,.34),rgba(255,255,255,0) 52%);mix-blend-mode:soft-light}
+.tilting > .sheen{opacity:1}
+/* 4. manifesto symbols float and lean */
+html.d3 .g-btn{animation:gbob 4.2s ease-in-out infinite alternate;will-change:transform}
+html.d3 .beliefs li:nth-child(2) .g-btn{animation-delay:-1.1s}
+html.d3 .beliefs li:nth-child(3) .g-btn{animation-delay:-2.2s}
+html.d3 .beliefs li:nth-child(4) .g-btn{animation-delay:-3.3s}
+@keyframes gbob{from{translate:0 -5px}to{translate:0 6px}}
+html.d3 .g-btn .glyph{filter:drop-shadow(0 16px 12px rgba(0,0,0,.6))}
+.manifesto.is-off .g-btn{animation-play-state:paused}
+/* 6. the DIRT card has layers at different depths */
+html.d3 .dirt-stage #dirt-art,html.d3 .dirt-stage .work-title,html.d3 .dirt-stage .peek{will-change:translate}
+/* 7. the Perfect Human sleeve opens like an album cover */
+.t-deck-wrap{position:relative;perspective:700px;max-width:520px}
+.t-deck-wrap .t-deck{display:block}
+html.d3 .t-deck .sleeve{visibility:hidden}
+.sleeve3d{position:absolute;left:.87%;top:1.64%;width:48.7%;height:91.8%;transform-style:preserve-3d;transform-origin:0 50%;transition:transform .9s cubic-bezier(.23,1,.32,1);pointer-events:none}
+.sleeve3d > span{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.sleeve3d .sv-front svg{width:100%;height:100%;display:block}
+.sleeve3d .sv-front{box-shadow:6px 8px 18px rgba(0,0,0,.45)}
+.sleeve3d .sv-back{transform:rotateY(180deg);background:#1a1a1a;color:#F0EEE9;display:grid;align-content:space-between;padding:9%;font:700 9px/1.35 var(--sans);letter-spacing:.12em;text-transform:uppercase;box-shadow:inset -10px 0 18px rgba(0,0,0,.5)}
+.sleeve3d .sv-back b{font-size:15px;letter-spacing:-0.02em;text-transform:none;font-weight:900;color:var(--red)}
+.sleeve3d .sv-edge{width:3px;left:auto;right:auto;background:#7a0f0a;transform:rotateY(-90deg);transform-origin:0 50%;backface-visibility:visible}
+.work-card.track:hover .sleeve3d,.work-card.track.playing .sleeve3d,.work-card.track.live .sleeve3d,.work-card.track.dragging .sleeve3d{transform:rotateY(-58deg)}
+@media (prefers-reduced-motion:reduce){ .sleeve3d{transition:none} }
 </style>
 </head>
 <body>
@@ -2583,6 +2613,81 @@ html[data-mode="sound"] .hero{--x0:#4a4a4a;--x1:#161616}
   }
   // a small turn on arrival so people see it is solid
   tx=-6; ty=10; go(); setTimeout(function(){ if(!FINE||!hero.matches(':hover')) aim(0,0); },900);
+})();
+</script>
+
+<script id="depth-js">
+/* Depth layer: tilt-towards-you cards with a light sheen, layered DIRT art, floating manifesto symbols, and a record sleeve that opens in 3D. */
+(function(){
+  var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var FINE=window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches;
+  var $=function(s,r){ return (r||document).querySelector(s); }, $$=function(s,r){ return [].slice.call((r||document).querySelectorAll(s)); };
+  function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+  var T=window.__tsb, root=document.documentElement;
+
+  /* 7. the sleeve: an HTML copy of the cover hinged on its left edge, so it can open in real 3D */
+  (function(){
+    var card=$('#ph-card'), deck=card&&$('.t-deck',card), sl=deck&&$('.sleeve',deck); if(!sl) return;
+    var wrap=document.createElement('div'); wrap.className='t-deck-wrap'; deck.parentNode.insertBefore(wrap,deck); wrap.appendChild(deck);
+    var s3=document.createElement('div'); s3.className='sleeve3d'; s3.setAttribute('aria-hidden','true');
+    var front=document.createElement('span'); front.className='sv-front';
+    front.innerHTML='<svg viewBox="2 2 112 112">'+sl.innerHTML+'</svg>';
+    var back=document.createElement('span'); back.className='sv-back'; back.innerHTML='<span>Side A</span><b>Perfect Human</b><span>Ricky Reji × Krishpill<br>Two Smoking Barrels</span>';
+    s3.appendChild(back); s3.appendChild(front); wrap.appendChild(s3);
+  })();
+  if(RM) return;
+  root.classList.add('d3');
+
+  /* a reusable tilt: leans towards the cursor on a computer; on a phone it leans a little as it passes through the screen */
+  function tilt(el,opt){
+    opt=opt||{}; var MAX=opt.max||9, lift=opt.lift||'', rx=0,ry=0,tx=0,ty=0,raf=0,nx=0,ny=0, sheen=null;
+    el.classList.add('tilt3d');
+    if(opt.sheen!==false){ sheen=document.createElement('span'); sheen.className='sheen'; sheen.setAttribute('aria-hidden','true'); el.appendChild(sheen); }
+    function put(){ el.style.transform=(rx||ry)?'perspective(1000px) rotateX('+rx.toFixed(2)+'deg) rotateY('+ry.toFixed(2)+'deg)'+(hov?lift:''):''; if(opt.layers) opt.layers(nx,ny); }
+    var hov=false;
+    function frame(){ raf=0; rx+=(tx-rx)*.14; ry+=(ty-ry)*.14; if(Math.abs(tx-rx)+Math.abs(ty-ry)<.03){ rx=tx; ry=ty; } put(); if(rx!==tx||ry!==ty) raf=requestAnimationFrame(frame); else if(!hov){ el.classList.remove('tilting'); } }
+    function go(){ if(!raf) raf=requestAnimationFrame(frame); }
+    if(FINE){
+      el.addEventListener('pointermove',function(e){ if(e.pointerType!=='mouse') return; var r=el.getBoundingClientRect(); nx=(e.clientX-r.left)/r.width-.5; ny=(e.clientY-r.top)/r.height-.5;
+        hov=true; tx=-ny*MAX; ty=nx*MAX; el.classList.add('tilting'); if(sheen){ el.style.setProperty('--sx',((nx+.5)*100).toFixed(1)+'%'); el.style.setProperty('--sy',((ny+.5)*100).toFixed(1)+'%'); } go(); });
+      el.addEventListener('pointerleave',function(){ hov=false; tx=ty=0; nx=ny=0; go(); });
+    } else if(T){
+      var top=0,h=1,last=99;
+      T.add({measure:function(){ var r=el.getBoundingClientRect(); top=r.top+window.scrollY; h=r.height; last=99; },frame:function(){
+        var T2=T.S, c=(top+h/2-T2.y-T2.vh/2)/T2.vh; if(c<-1.2||c>1.2) return false; if(Math.abs(c-last)<.004) return false; last=c;
+        nx=0; ny=clamp(c,-1,1)*.5; rx=clamp(c*(opt.phone||7),-12,12); ry=0; el.style.transform='perspective(1000px) rotateX('+rx.toFixed(2)+'deg)'; if(opt.layers) opt.layers(0,ny); return false; }});
+    }
+  }
+
+  /* 5. the work cards */
+  var stage=$('.work-card.dirt .dirt-stage'), dart=stage&&$('#dirt-art',stage), dtitle=stage&&$('.work-title',stage), dpeek=stage&&$('.peek',stage);
+  if(stage) tilt(stage,{max:10,layers:function(nx,ny){  /* 6. the DIRT art comes apart into layers */
+    if(dart) dart.style.translate=(-nx*10).toFixed(1)+'px '+(-ny*8).toFixed(1)+'px';
+    if(dtitle) dtitle.style.translate=(nx*22).toFixed(1)+'px '+(ny*16).toFixed(1)+'px';
+    if(dpeek) dpeek.style.translate=(nx*30).toFixed(1)+'px '+(ny*22).toFixed(1)+'px';
+  }});
+  var geo=$('.geo-card .work-art.geo'); if(geo) tilt(geo,{max:9,lift:' translate(-5px,-5px)'});
+  var ph=$('#ph-card'); if(ph) tilt(ph,{max:6,lift:' translate(-5px,-5px)',phone:5});
+  var open=$('.work-open .open-box'); if(open) tilt(open,{max:11});
+
+  /* 4. the manifesto symbols lean towards you */
+  $$('.beliefs li').forEach(function(li){
+    var b=$('.g-btn',li); if(!b) return;
+    if(FINE){
+      var rx=0,ry=0,tx=0,ty=0,raf=0;
+      function frame(){ raf=0; rx+=(tx-rx)*.15; ry+=(ty-ry)*.15; if(Math.abs(tx-rx)+Math.abs(ty-ry)<.03){ rx=tx; ry=ty; }
+        b.style.transform=(rx||ry)?'perspective(500px) rotateX('+rx.toFixed(2)+'deg) rotateY('+ry.toFixed(2)+'deg) translateZ(24px)':''; if(rx!==tx||ry!==ty) raf=requestAnimationFrame(frame); }
+      li.addEventListener('pointermove',function(e){ if(e.pointerType!=='mouse') return; var r=b.getBoundingClientRect(), dx=(e.clientX-(r.left+r.width/2))/Math.max(200,r.width*2), dy=(e.clientY-(r.top+r.height/2))/Math.max(120,r.height*2);
+        tx=clamp(-dy*40,-28,28); ty=clamp(dx*40,-32,32); if(!raf) raf=requestAnimationFrame(frame); });
+      li.addEventListener('pointerleave',function(){ tx=ty=0; if(!raf) raf=requestAnimationFrame(frame); });
+    } else if(T){
+      var top=0,h=1,last=99;
+      T.add({measure:function(){ var r=b.getBoundingClientRect(); top=r.top+window.scrollY; h=r.height; last=99; },frame:function(){
+        var c=(top+h/2-T.S.y-T.S.vh/2)/T.S.vh; if(c<-1.2||c>1.2||Math.abs(c-last)<.004) return false; last=c;
+        b.style.transform='perspective(500px) rotateX('+clamp(c*40,-30,30).toFixed(2)+'deg) rotateY('+clamp(-c*25,-20,20).toFixed(2)+'deg) translateZ(18px)'; return false; }});
+    }
+  });
+  if(T) T.measure();
 })();
 </script>
 
