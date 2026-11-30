@@ -856,7 +856,7 @@ html.film .tc{background:#F0EEE9;color:#111}
 @keyframes seatwait{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 
 /* rolling end credits */
-.roll{position:relative;height:340vh;background:#111;color:#F0EEE9}
+.roll{position:relative;height:260vh;background:#111;color:#F0EEE9}
 .roll-stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:flex;justify-content:center}
 .roll-stick::before,.roll-stick::after{content:"";position:absolute;left:0;right:0;height:22%;z-index:2;pointer-events:none}
 .roll-stick::before{top:0;background:linear-gradient(#111,rgba(17,17,17,0))}
@@ -1424,9 +1424,7 @@ html.film .filmfx{display:block}
     <div class="roll-stick">
       <div class="roll-list">
         <div class="dust-wrap" aria-hidden="true"><canvas class="dust" id="dust"></canvas><span class="dust-hint"><span class="k-desk">Move through it</span><span class="k-touch">Touch it</span></span></div>
-        <p class="vh">Two Smoking Barrels presents</p>
         <p class="r-big">Picture <em>+</em> sound,<br>made together.</p>
-        <div class="r-grp"><h3>Founded by</h3><div class="r-row"><span>Director</span><span>Roddick Vincent</span></div><div class="r-row"><span>Composer</span><span>Ricky Reji</span></div></div>
         <div class="r-grp" id="roll-cast"><h3>The members</h3></div>
         <div class="r-grp"><h3>The work</h3><div class="r-row"><span>Short film</span><span>DIRT</span></div><div class="r-row"><span>Track</span><span>Perfect Human</span></div><div class="r-row"><span>Upcoming</span><span>The Geometry of Choice</span></div></div>
         <div class="r-grp r-you"><h3>Seat <span id="roll-you-n">07</span></h3><div><a href="https://tally.so/r/GeK9DQ" target="_blank" rel="noopener" data-cursor="Join">Your name here →</a></div></div>
@@ -2265,7 +2263,7 @@ html.film .filmfx{display:block}
     var nx=$('#member-next'), you=$('#roll-you-n',roll); if(nx&&you) you.textContent=nx.textContent;
     /* the logo is made of a few thousand particles: move through it and they scatter, then drift home */
     var cv=$('#dust',roll), dw=cv&&cv.parentNode, cx=cv&&cv.getContext&&cv.getContext('2d'), DPR=1;
-    var pts=[], W=0, Hh=0, PAD=150, mx=-9999, my=-9999, pin=false, live=false, draf=0, still=0, inView=false;
+    var settled=true, lastMove=0, W=0, Hh=0, PAD=150, mx=-9999, my=-9999, pin=false, live=false, draf=0, still=0, inView=false;
     var cols=['#F0EEE9','#E2231A','#5a1410'];
     function rnd(i){ var x=Math.sin(i*12.9898+78.233)*43758.5453; return x-Math.floor(x); }
     function build(){
@@ -2310,7 +2308,7 @@ html.film .filmfx{display:block}
       bx0=nx0;by0=ny0;bx1=nx1;by1=ny1; full=false;
     }
     function step(){
-      draf=0; var moving=0, R=small()?70:95, R2=R*R, kick=0;
+      draf=0; if(pin&&performance.now()-lastMove>140) pin=false; var moving=0, R=small()?70:95, R2=R*R, kick=0;
       for(var j=0;j<N;j++){ var x=X[j], y=Y[j], vx=VX[j], vy=VY[j];
         if(pin){ var dx=x-mx, dy=y-my, d2=dx*dx+dy*dy; if(d2<R2){ var d=Math.sqrt(d2)||1, f=(1-d/R)*7*M[j]; vx+=dx/d*f+JIT[j]*1.6; vy+=dy/d*f-JIT[j]*1.2; } }
         vx=(vx+(HX[j]-x)*.028)*.9; vy=(vy+(HY[j]-y)*.028)*.9; x+=vx; y+=vy;
@@ -2318,6 +2316,7 @@ html.film .filmfx{display:block}
         X[j]=x; Y[j]=y; VX[j]=vx; VY[j]=vy;
       }
       draw();
+      settled=!moving&&!pin;
       if((moving||pin)&&inView) draf=requestAnimationFrame(step);
     }
     function small(){ return innerWidth<700; }
@@ -2325,13 +2324,17 @@ html.film .filmfx{display:block}
     function at(x,y){ var r=cv.getBoundingClientRect(); mx=(x-r.left)*(W+PAD*2)/r.width; my=(y-r.top)*(Hh+PAD*2)/r.height; }
     function burst(x,y){ at(x,y); for(var j=0;j<N;j++){ var dx=X[j]-mx, dy=Y[j]-my, d=Math.sqrt(dx*dx+dy*dy)||1, f=Math.max(0,1-d/(W*.9))*26*M[j]; VX[j]+=dx/d*f+JIT[j]*12; VY[j]+=dy/d*f+(M[j]-1.1)*10; } go(); }
     if(cx){
-      cv.addEventListener('pointermove',function(e){ if(e.pointerType!=='mouse') return; at(e.clientX,e.clientY); pin=true; go(); });
+      cv.addEventListener('pointermove',function(e){ if(e.pointerType!=='mouse') return; at(e.clientX,e.clientY); pin=true; lastMove=performance.now(); go(); });
       cv.addEventListener('pointerleave',function(){ pin=false; mx=my=-9999; go(); });
       cv.addEventListener('click',function(e){ burst(e.clientX,e.clientY); });
-      cv.addEventListener('touchstart',function(e){ var t=e.touches[0]; at(t.clientX,t.clientY); pin=true; go(); },{passive:true});
-      cv.addEventListener('touchmove',function(e){ var t=e.touches[0]; at(t.clientX,t.clientY); pin=true; go(); },{passive:true});
+      // a finger that is scrolling the page leaves the dust alone; a sideways drag scatters it, a tap blows it apart
+      var tsx=0,tsy=0,tmode=0;
+      cv.addEventListener('touchstart',function(e){ var t=e.touches[0]; tsx=t.clientX; tsy=t.clientY; tmode=0; },{passive:true});
+      cv.addEventListener('touchmove',function(e){ var t=e.touches[0], dx=t.clientX-tsx, dy=t.clientY-tsy;
+        if(!tmode&&Math.abs(dx)+Math.abs(dy)>8) tmode=Math.abs(dy)>Math.abs(dx)?1:2;
+        if(tmode!==2) return; at(t.clientX,t.clientY); pin=true; lastMove=performance.now(); go(); },{passive:true});
       cv.addEventListener('touchend',function(){ pin=false; mx=my=-9999; go(); },{passive:true});
-      if('IntersectionObserver' in window) new IntersectionObserver(function(es){ inView=es[0].isIntersecting; if(inView) go(); },{rootMargin:'80px'}).observe(cv); else inView=true;
+      if('IntersectionObserver' in window) new IntersectionObserver(function(es){ inView=es[0].isIntersecting; if(inView&&!settled) go(); },{rootMargin:'80px'}).observe(cv); else inView=true;
       build();
     }
     if(RM) return;
