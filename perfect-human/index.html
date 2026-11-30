@@ -126,8 +126,10 @@ footer a:hover{color:var(--red)}
   try{ if(sessionStorage.getItem('tsb-gate')==='/perfect-human/'){ d.classList.add('gate-in'); sessionStorage.removeItem('tsb-gate'); } }catch(e){} })();
 </script>
 <style id="enter-css">
-html.gate-in body::before{content:"Perfect Human";position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#111;color:#F0EEE9;font:900 clamp(56px,11vw,150px)/.85 "Inter","Helvetica Neue",Arial,sans-serif;letter-spacing:-0.06em;text-align:center;padding:0 16px;transition:transform .95s cubic-bezier(.77,0,.175,1),opacity .4s ease .7s;pointer-events:none}
-html.gate-in.gate-open body::before{transform:translateY(-100%);opacity:0}
+html.gate-in body::before{content:"Perfect Human";position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse 70% 60% at 50% 50%,#3a0907 0%,#120303 60%,#050505 100%);color:#F0EEE9;font:900 clamp(56px,11vw,150px)/.85 "Inter","Helvetica Neue",Arial,sans-serif;letter-spacing:-0.06em;text-align:center;padding:0 16px;text-shadow:0 4px 30px rgba(0,0,0,.35);transition:opacity .55s ease .35s;pointer-events:none}
+html.gate-in body::after{content:"";position:fixed;inset:0;z-index:10000;pointer-events:none;--bh:max(0px,calc((100vh - 100vw / 2.39) / 2));background:linear-gradient(#0b0b0b,#0b0b0b) top/100% var(--bh) no-repeat,linear-gradient(#0b0b0b,#0b0b0b) bottom/100% var(--bh) no-repeat;transition:background-size .7s cubic-bezier(.77,0,.175,1)}
+html.gate-in.gate-open body::before{opacity:0}
+html.gate-in.gate-open body::after{background-size:100% 0,100% 0}
 html.intro .hero .wrap > div > *,html.intro .hero .poster,html.intro .hero .sleeve,html.intro header{opacity:0}
 .ch{display:inline-block;will-change:transform}
 </style>
@@ -226,9 +228,9 @@ html.intro .hero .wrap > div > *,html.intro .hero .poster,html.intro .hero .slee
 /* entrance choreography: the curtain lifts, the title rises letter by letter, the rest follows, the artwork settles in */
 (function(){
   var d=document.documentElement; if(!d.classList.contains('intro')) return;
-  var E='cubic-bezier(.23,1,.32,1)', gate=d.classList.contains('gate-in'), t0=gate?380:60;
+  var E='cubic-bezier(.23,1,.32,1)', gate=d.classList.contains('gate-in'), t0=gate?520:60;
   function run(){
-    if(gate) d.classList.add('gate-open');
+    if(gate) setTimeout(function(){ d.classList.add('gate-open'); },220);
     var title=document.querySelector('.hero .title');
     if(title){ var txt=title.textContent; title.setAttribute('aria-label',txt); title.textContent='';
       txt.split('').forEach(function(c,i){ var s=document.createElement('span'); s.className='ch'; s.setAttribute('aria-hidden','true'); s.textContent=c===' '?'\u00a0':c; title.appendChild(s);

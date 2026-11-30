@@ -1044,10 +1044,15 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 @media (prefers-reduced-motion:reduce){ .tt-slot.front .work-open .seat{animation:none} }
 </style>
 <style id="gate-css">
-/* going into a film: the page closes into black from where you tapped, with the title, then the film page opens */
-.gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#0b0b0b;color:#F0EEE9;pointer-events:none;padding:0 16px}
-.gate span{font:900 clamp(96px,22vw,260px)/.85 var(--sans);letter-spacing:-0.06em;text-align:center}
-.gate.ph{background:#111}.gate.ph span{font-size:clamp(56px,11vw,150px)}
+/* going into a film: black bars close to a widescreen frame with the film's image and title, then the film page opens out of it */
+.gate{position:fixed;inset:0;z-index:10000;pointer-events:none}
+.gate .mid{position:absolute;inset:0;display:grid;place-items:center;opacity:0;color:#F0EEE9;padding:0 16px}
+.gate.dirt .mid{background:#0b0b0b url(/still-1-m.jpg) 78% 64%/cover no-repeat;filter:grayscale(1)}
+.gate.ph .mid{background:radial-gradient(ellipse 70% 60% at 50% 50%,#3a0907 0%,#120303 60%,#050505 100%)}
+.gate .mid span{font:900 clamp(96px,22vw,260px)/.85 var(--sans);letter-spacing:-0.06em;text-align:center;text-shadow:0 4px 30px rgba(0,0,0,.35)}
+.gate.ph .mid span{font-size:clamp(56px,11vw,150px)}
+.gate i{position:absolute;left:0;right:0;height:0;background:#0b0b0b}
+.gate i.t{top:0}.gate i.b{bottom:0}
 </style>
 </head>
 <body>
@@ -2888,13 +2893,21 @@ html.d3 .t-deck .sleeve{visibility:hidden}
     var a=e.target.closest&&e.target.closest('a[href]'); if(!a||e.defaultPrevented||busy||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target==='_blank') return;
     var u=new URL(a.href,location.href); if(u.origin!==location.origin||!names[u.pathname]||u.hash) return;
     e.preventDefault(); busy=true;
-    var x=e.clientX, y=e.clientY; if(!e.detail){ var r=a.getBoundingClientRect(); x=r.left+r.width/2; y=r.top+r.height/2; }
     try{ sessionStorage.setItem('tsb-gate',u.pathname); }catch(_){}
-    var g=document.createElement('div'); g.className='gate'+(u.pathname==='/perfect-human/'?' ph':''); g.setAttribute('aria-hidden','true'); g.innerHTML='<span>'+names[u.pathname]+'</span>'; document.body.appendChild(g);
-    var R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+40;
-    g.animate([{clipPath:'circle(0px at '+x+'px '+y+'px)'},{clipPath:'circle('+R+'px at '+x+'px '+y+'px)'}],{duration:620,easing:'cubic-bezier(.77,0,.175,1)',fill:'forwards'});
-    g.firstChild.animate([{opacity:0,transform:'translateY(30px) scale(.92)'},{opacity:1,transform:'none'}],{duration:520,delay:220,easing:'cubic-bezier(.23,1,.32,1)',fill:'backwards'});
-    setTimeout(function(){ location.href=u.href; },700);
+    var ph=u.pathname==='/perfect-human/', g=document.createElement('div'); g.className='gate '+(ph?'ph':'dirt'); g.setAttribute('aria-hidden','true');
+    g.innerHTML='<div class="mid"><span>'+names[u.pathname]+'</span></div><i class="t"></i><i class="b"></i>'; document.body.appendChild(g);
+    var IO='cubic-bezier(.77,0,.175,1)', bars=[g.querySelector('.t'),g.querySelector('.b')], mid=g.querySelector('.mid'), ttl=mid.firstChild;
+    var lb=Math.max(0,(innerHeight-innerWidth/2.39)/2), half=Math.ceil(innerHeight/2)+1;
+    // 1. the bars close
+    bars.forEach(function(b){ b.animate([{height:'0px'},{height:half+'px'}],{duration:460,easing:IO,fill:'forwards'}); });
+    // 2. they open to a widescreen frame on the film's image and title
+    setTimeout(function(){ mid.style.opacity=1;
+      bars.forEach(function(b){ b.animate([{height:half+'px'},{height:lb+'px'}],{duration:620,easing:IO,fill:'forwards'}); });
+      ttl.animate([{opacity:0,transform:'scale(1.08)'},{opacity:1,transform:'none'}],{duration:600,delay:240,easing:'cubic-bezier(.23,1,.32,1)',fill:'backwards'});
+      mid.animate([{transform:'scale(1.06)'},{transform:'none'}],{duration:1400,easing:'cubic-bezier(.23,1,.32,1)',fill:'forwards'});
+    },470);
+    // 3. hold the frame, then cut to the film page, which opens out of the same frame
+    setTimeout(function(){ location.href=u.href; },1350);
   });
   addEventListener('pageshow',function(){ busy=false; [].slice.call(document.querySelectorAll('.gate')).forEach(function(g){ g.remove(); }); });
 })();
