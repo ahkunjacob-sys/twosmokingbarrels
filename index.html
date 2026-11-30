@@ -809,11 +809,11 @@ html[data-mode="sound"] #ph-card{order:-1}
 <style id="more-css">
 /* ===== Motion layer 2: the page behaves like it is being filmed ===== */
 /* scroll progress, a strip of film along the top */
-.reelbar{position:fixed;left:0;top:0;right:0;height:4px;z-index:120;pointer-events:none;transform-origin:0 50%;transform:scaleX(0);background:var(--red)}
+.reelbar{will-change:transform;position:fixed;left:0;top:0;right:0;height:4px;z-index:120;pointer-events:none;transform-origin:0 50%;transform:scaleX(0);background:var(--red)}
 .reelbar::after{content:"";position:absolute;inset:1px 0;background:repeating-linear-gradient(90deg,transparent 0 6px,rgba(17,17,17,.55) 6px 9px)}
 
 /* timecode + REC */
-.tc{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:110;display:inline-flex;align-items:center;gap:8px;padding:7px 11px 7px 9px;background:#111;color:#F0EEE9;border:0;font:600 12px/1 var(--sans);letter-spacing:.06em;font-variant-numeric:tabular-nums;cursor:pointer;transition:transform .16s var(--ease-out),opacity .3s;box-shadow:3px 3px 0 var(--red)}
+.tc{will-change:transform;position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:110;display:inline-flex;align-items:center;gap:8px;padding:7px 11px 7px 9px;background:#111;color:#F0EEE9;border:0;font:600 12px/1 var(--sans);letter-spacing:.06em;font-variant-numeric:tabular-nums;cursor:pointer;transition:transform .16s var(--ease-out),opacity .3s;box-shadow:3px 3px 0 var(--red)}
 .tc:active{transform:scale(.97)}
 .tc .rec{width:8px;height:8px;border-radius:50%;background:var(--red);animation:recb 1s steps(1) infinite}
 .tc b{font-weight:800}
@@ -912,6 +912,102 @@ html.film .filmfx{display:block}
 .egg-hint kbd{font:700 11px var(--sans);border:1.5px solid currentColor;padding:1px 5px;margin:0 2px}
 @media (hover:none){ .egg-hint .k-desk{display:none} }
 @media (hover:hover){ .egg-hint .k-touch{display:none} }
+</style>
+<style id="apple-css">
+/* ===== Scroll scenes: the page pins, your scroll plays the shot, scrolling up rewinds it ===== */
+.clash,.pz,.wave{padding:0;position:relative}
+.clash-stick,.pz-stick,.wave-stick,.hreel-stick{position:relative;overflow:hidden}
+html.ap .clash{height:230vh}
+html.ap .pz{height:260vh}
+html.ap .wave{height:210vh}
+html.ap .clash-stick,html.ap .pz-stick,html.ap .wave-stick,html.ap .hreel-stick{position:sticky;top:0;height:100vh;height:100svh}
+
+/* 5. two barrels collide */
+.clash{background:var(--paper)}
+.clash-stick{display:grid;place-items:center;min-height:70vh}
+.clash-stage{position:relative;width:100%;height:calc(var(--d) * 1.2);--d:min(34vw,46vh)}
+@media (max-width:700px){ .clash-stage{--d:min(56vw,36vh)} }
+.cl-c{position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d) / -2) 0 0 calc(var(--d) / -2);border-radius:50%;display:grid;place-items:center;font-weight:900;letter-spacing:-0.04em;font-size:calc(var(--d) * .15)}
+.cl-pic{background:#111;color:#F0EEE9;z-index:2;translate:calc(var(--d) * -.2365) 0}
+.cl-snd{background:var(--red);color:#111;z-index:1;translate:calc(var(--d) * .2365) 0}
+.cl-pic span{translate:-18% 0}.cl-snd span{translate:18% 0}
+.cl-c span{opacity:0}
+html.ap .cl-c span{opacity:1}
+.cl-cap{position:absolute;left:0;right:0;bottom:9vh;margin:0;text-align:center;font-weight:800;font-size:clamp(26px,3.4vw,44px);letter-spacing:-0.035em;line-height:1.05}
+.cl-cap span{display:inline-block}
+.cl-cap span:last-child{color:var(--red)}
+.cl-kick{position:absolute;left:0;right:0;top:8vh;text-align:center;margin:0}
+@media (max-width:700px){ .cl-cap{bottom:calc(12vh + 70px)} .pz-txt{bottom:calc(6vh + 70px)} }
+
+/* 1. DIRT poster zoom-through */
+.pz{background:#0b0b0b;color:#F0EEE9}
+.pz-stick{display:grid;place-items:center;min-height:80vh}
+.pz-poster{position:absolute;left:50%;top:50%;height:min(52vh,560px);width:auto;aspect-ratio:2/3;translate:-50% -50%;box-shadow:12px 12px 0 var(--red);transform-origin:50% 42%}
+.pz-still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.pz-still-sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 40%,rgba(0,0,0,.72));opacity:0}
+.pz-txt{position:absolute;left:0;right:0;bottom:9vh;display:grid;gap:10px;justify-items:center;text-align:center;opacity:0;padding-inline:20px}
+.pz-k{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--red)}
+.pz-t{font-weight:900;font-size:clamp(84px,17vw,230px);line-height:.8;letter-spacing:-0.055em}
+.pz-s{font-size:15px;color:color-mix(in srgb,#F0EEE9 75%,transparent)}
+.pz-hint{position:absolute;top:7vh;left:0;right:0;text-align:center;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:color-mix(in srgb,#F0EEE9 50%,transparent)}
+html:not(.ap) .pz-poster{display:none}
+html:not(.ap) .pz-still,html:not(.ap) .pz-still-sh,html:not(.ap) .pz-txt{opacity:1}
+html:not(.ap) .pz-stick{min-height:70vh}
+
+/* 6. the work, sideways */
+.hreel{position:relative}
+.hreel-stick{display:flex;flex-direction:column;justify-content:center;gap:22px}
+.hreel-top{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.hreel-top .label{margin:0}
+.hreel-n{font-weight:800;font-variant-numeric:tabular-nums;font-size:14px}
+.hreel-track{will-change:transform;display:flex;gap:clamp(22px,3vw,40px);width:max-content;padding-left:max(var(--gut,16px),calc((100vw - var(--max,1200px)) / 2));padding-right:12vw;align-items:center}
+.hreel-track > *{width:min(44vw,600px);flex:none}
+@media (max-width:760px){ .hreel-track > *{width:84vw} .hreel-track{padding-left:16px} }
+.hreel-bar{height:3px;background:color-mix(in srgb,var(--ink) 12%,transparent);position:relative;overflow:hidden}
+.hreel-bar i{position:absolute;inset:0;background:var(--red);transform-origin:0 50%;transform:scaleX(0)}
+html:not(.ap) .hreel-track{width:auto;flex-wrap:wrap;padding-right:16px}
+html:not(.ap) .hreel-bar{display:none}
+
+/* 9. the sound wave */
+.wave{background:#111;color:#F0EEE9}
+.wave-stick{display:grid;align-items:center;min-height:70vh}
+.wv-in{display:grid;grid-template-columns:auto 1fr;gap:clamp(24px,5vw,72px);align-items:center;width:100%}
+@media (max-width:760px){ .wv-in{grid-template-columns:1fr;gap:28px} }
+.wv-rec{will-change:transform;width:clamp(150px,26vw,330px);height:auto;aspect-ratio:1;color:#F0EEE9}
+.wv-k{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--red)}
+.wv-t{margin:0;font-weight:900;font-size:clamp(44px,7vw,96px);line-height:.88;letter-spacing:-0.05em}
+.wv-by{margin:10px 0 26px;color:color-mix(in srgb,#F0EEE9 65%,transparent)}
+.wv-bars{position:relative;height:clamp(90px,14vh,150px)}
+.wv-row{position:absolute;inset:0;display:flex;align-items:center;gap:2px}
+.wv-row i{flex:1;min-width:1px;border-radius:2px;background:color-mix(in srgb,#F0EEE9 18%,transparent)}
+.wv-lit i{background:var(--red)}
+.wv-mask{position:absolute;inset:0;overflow:hidden;will-change:transform}
+.wv-mask .wv-row{will-change:transform}
+.wv-head{position:absolute;top:-8px;bottom:-8px;left:0;width:2px;background:#F0EEE9;will-change:transform}
+.wv-foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:13px;font-variant-numeric:tabular-nums;color:color-mix(in srgb,#F0EEE9 65%,transparent)}
+.wv-play{background:transparent;color:#F0EEE9;border:1.5px solid rgba(240,238,233,.5);font:700 13px var(--sans);padding:7px 12px;cursor:pointer;transition:transform .16s var(--ease-out),background .15s,color .15s}
+.wv-play:active{transform:scale(.97)}
+.wv-play[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#111}
+
+html:not(.ap) .wv-head{display:none}
+
+/* 3. words light up as you read */
+.lw{opacity:.16}
+.lw.on{opacity:1}
+@media (prefers-reduced-motion:reduce){ .lw{opacity:1;transition:none} }
+
+/* 8. member cards stack */
+html.ap .wall-wrap.stack .wall{position:sticky;top:0;height:100vh;height:100svh;display:block;overflow:hidden}
+html.ap .wall-wrap.stack .wall > .member{will-change:transform;position:absolute;inset:0;margin:auto;width:min(400px,84vw);height:max-content;min-height:240px;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+html.ap .wall-wrap.stack .wall > .member.open{background:var(--paper)}
+html.ap .wall-wrap.stack .wall > .member.flip{box-shadow:none}
+html.ap .wall-wrap.stack .wall > .member.flip .m-inner{box-shadow:0 18px 40px rgba(0,0,0,.22)}
+.stack-n{position:absolute;left:50%;bottom:5vh;translate:-50% 0;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;z-index:30}
+
+/* 4. the last headline lands from giant to normal */
+html.ap .roll{height:220vh;padding:0;overflow:visible}
+html.ap .roll-stick{position:sticky;top:0;height:100vh;height:100svh;align-items:center;overflow:hidden}
+.r-big{transform-origin:50% 50%}
 </style>
 </head>
 <body>
@@ -1091,6 +1187,14 @@ html.film .filmfx{display:block}
     </div>
   </div>
 
+  <section class="clash" aria-label="Picture and sound, in one room">
+    <div class="clash-stick">
+      <p class="label cl-kick">Two barrels</p>
+      <div class="clash-stage" aria-hidden="true"><div class="cl-c cl-pic"><span>Picture</span></div><div class="cl-c cl-snd"><span>Sound</span></div></div>
+      <p class="cl-cap"><span>Two barrels.</span> <span>One room.</span></p>
+    </div>
+  </section>
+
   <section id="atelier">
     <div class="wrap">
       <div class="sec-head">
@@ -1160,6 +1264,16 @@ html.film .filmfx{display:block}
           <div class="b-text"><strong><em>Every name</em> goes on the credits.</strong><span>The collaboration belongs to everyone in it, and the credits say so.</span></div>
         </li>
       </ul>
+    </div>
+  </section>
+
+  <section class="pz" aria-label="DIRT, a film by Roddick Vincent">
+    <div class="pz-stick">
+      <span class="pz-hint" aria-hidden="true">Keep scrolling</span>
+      <img class="pz-still" src="still-1.jpg" alt="" width="1725" height="686" loading="lazy" decoding="async">
+      <span class="pz-still-sh" aria-hidden="true"></span>
+      <img class="pz-poster" src="dirt-poster-m.jpg" srcset="dirt-poster-m.jpg 800w, dirt-poster.jpg 1333w" sizes="(max-width:700px) 800px, 1333px" alt="" width="1333" height="2000" loading="lazy" decoding="async">
+      <div class="pz-txt"><span class="pz-k">A film by Roddick Vincent</span><span class="pz-t">DIRT</span><span class="pz-s">8 min 12 s · Malayalam · Now on the festival circuit</span></div>
     </div>
   </section>
 
@@ -1303,6 +1417,22 @@ html.film .filmfx{display:block}
       </div>
     </div>
   </section>
+
+  <section class="wave" aria-label="Perfect Human by Ricky Reji and Krishpill">
+    <div class="wave-stick">
+      <div class="wrap wv-in">
+        <svg class="wv-rec" viewBox="0 0 100 100" aria-hidden="true"><use href="#record"/></svg>
+        <div class="wv-main">
+          <p class="wv-k">Side A · Now spinning</p>
+          <h3 class="wv-t">Perfect Human</h3>
+          <p class="wv-by">Ricky Reji × Krishpill</p>
+          <div class="wv-bars" aria-hidden="true"><div class="wv-row wv-dim"></div><div class="wv-mask"><div class="wv-row wv-lit"></div></div><i class="wv-head"></i></div>
+          <div class="wv-foot"><span class="wv-tc">0:00</span><button class="wv-play" type="button" aria-pressed="false">▶ Hear it</button><span>0:30</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
 
   <section>
     <div class="wrap">
@@ -2112,6 +2242,7 @@ html.film .filmfx{display:block}
   window.addEventListener('scroll',function(){ rawY=window.scrollY; wake(); },{passive:true});
   window.addEventListener('resize',function(){ measure(); wake(); },{passive:true});
   window.addEventListener('load',function(){ measure(); wake(); });
+  window.__tsb={S:S,add:function(f){ subs.push(f); if(f.measure) f.measure(); wake(); },wake:wake,measure:function(){ measure(); wake(); }};
   // anything that changes the page height (late images, fonts, opened cards) re-measures, so scroll positions stay true
   if('ResizeObserver' in window){ var rmT=0; new ResizeObserver(function(){ clearTimeout(rmT); rmT=setTimeout(function(){ measure(); wake(); },120); }).observe(document.body); }
 
@@ -2210,7 +2341,7 @@ html.film .filmfx{display:block}
 
   /* ---------- 7. a torch over the manifesto ---------- */
   (function(){
-    var ul=$('.beliefs'); if(!ul||RM) return;
+    var ul=$('.beliefs'); if(!ul||RM||true) return; // retired: the manifesto words now light up as you read
     var wrap=document.createElement('div'); wrap.className='torch-wrap'; wrap.setAttribute('aria-hidden','true');
     var t=document.createElement('div'); t.className='torch'; wrap.appendChild(t); ul.appendChild(wrap);
     var tx=0,ty=0,cx=0,cy=0, r=null, aim=false, rect={top:0,left:0,width:1,height:1};
@@ -2366,6 +2497,145 @@ html.film .filmfx{display:block}
   })();
 
   measure(); wake();
+})();
+</script>
+<script id="apple-js">
+/* Scroll scenes. Each one pins, and its progress (0 to 1) comes straight from the scroll position, so scrolling up plays it backwards. */
+(function(){
+  var T=window.__tsb; if(!T) return;
+  var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $=function(s,r){ return (r||document).querySelector(s); }, $$=function(s,r){ return [].slice.call((r||document).querySelectorAll(s)); };
+  function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+  function seg(p,a,b){ return clamp((p-a)/(b-a),0,1); }
+  function eo(t){ return 1-Math.pow(1-t,3); }
+  function eio(t){ return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; }
+  var S=T.S;
+  if(!RM) document.documentElement.classList.add('ap');
+  // a pinned scene: works out its own progress from where it sits on the page
+  function scene(el,fn,opt){
+    var top=0,H=1,last=-1; opt=opt||{};
+    T.add({measure:function(){ if(opt.measure) opt.measure(); var r=el.getBoundingClientRect(); top=r.top+S.y; H=Math.max(1,el.offsetHeight-S.vh); last=-1; },
+      frame:function(){ if(S.y<top-S.vh*1.2||S.y>top+H+S.vh*1.2) return false; var p=clamp((S.y-top)/H,0,1); if(Math.abs(p-last)<.0004) return false; last=p; fn(p); return false; }});
+  }
+
+  /* ---------- 5. two barrels collide ---------- */
+  (function(){
+    var sec=$('.clash'); if(!sec||RM) return;
+    var a=$('.cl-pic',sec), b=$('.cl-snd',sec), la=$('.cl-pic span',sec), lb=$('.cl-snd span',sec), cap=$$('.cl-cap span',sec), d=1, far=1;
+    scene(sec,function(p){
+      var t=eio(seg(p,.04,.72)), fin=d*.2365, x=far+(fin-far)*t, r=(1-t)*-40;
+      a.style.translate=(-x).toFixed(1)+'px 0'; b.style.translate=x.toFixed(1)+'px 0';
+      a.style.rotate=r.toFixed(1)+'deg'; b.style.rotate=(-r).toFixed(1)+'deg';
+      var lf=1-seg(p,.62,.76); la.style.opacity=lf; lb.style.opacity=lf;
+      cap.forEach(function(c,i){ var k=eo(seg(p,.7+i*.08,.86+i*.08)); c.style.opacity=k; c.style.translate='0 '+((1-k)*24).toFixed(1)+'px'; });
+    },{measure:function(){ d=a.offsetWidth; far=innerWidth/2+d*.5+30; }});
+  })();
+
+  /* ---------- 1. DIRT poster zoom-through ---------- */
+  (function(){
+    var sec=$('.pz'); if(!sec||RM) return;
+    var po=$('.pz-poster',sec), st=$('.pz-still',sec), sh=$('.pz-still-sh',sec), tx=$('.pz-txt',sec), hint=$('.pz-hint',sec), cover=6;
+    scene(sec,function(p){
+      var z=seg(p,.06,.66), s=1+(cover-1)*Math.pow(z,2.2);
+      po.style.transform='scale('+s.toFixed(3)+')';
+      var f=seg(p,.5,.68); po.style.opacity=(1-f).toFixed(3); st.style.opacity=f.toFixed(3); sh.style.opacity=f.toFixed(3);
+      st.style.transform='scale('+(1.18-.18*eo(seg(p,.5,.95))).toFixed(3)+')';
+      var k=eo(seg(p,.7,.88)); tx.style.opacity=k.toFixed(3); tx.style.translate='0 '+((1-k)*30).toFixed(1)+'px';
+      if(hint) hint.style.opacity=(1-seg(p,.02,.12)).toFixed(3);
+    },{measure:function(){ var w=po.offsetWidth||1, h=po.offsetHeight||1; cover=Math.max(innerWidth/w,innerHeight/h)*1.25; }});
+  })();
+
+  /* ---------- 6. the work, sideways ---------- */
+  (function(){
+    var work=$('#work'), grid=work&&$('.work-grid',work); if(!grid) return;
+    var cards=[$('.work-card.dirt',grid),$('#ph-card'),$('.geo-card',grid),$('.work-open',grid)].filter(Boolean); if(cards.length<2) return;
+    var wrap=document.createElement('div'); wrap.className='hreel';
+    wrap.innerHTML='<div class="hreel-stick"><div class="wrap hreel-top"><p class="label">More work</p><span class="hreel-n">01 / 0'+cards.length+'</span></div><div class="hreel-track"></div><div class="wrap"><div class="hreel-bar"><i></i></div></div></div>';
+    var track=$('.hreel-track',wrap); cards.forEach(function(c){ track.appendChild(c); });
+    work.appendChild(wrap);
+    if(RM) return;
+    var bar=$('.hreel-bar i',wrap), num=$('.hreel-n',wrap), dist=0, n=cards.length, lastN=0;
+    scene(wrap,function(p){
+      var t=seg(p,.04,.96); track.style.transform='translate3d('+(-dist*t).toFixed(1)+'px,0,0)'; bar.style.transform='scaleX('+t.toFixed(4)+')';
+      var k=Math.min(n,1+Math.round(t*(n-1))); if(k!==lastN){ lastN=k; num.textContent='0'+k+' / 0'+n; }
+    },{measure:function(){ dist=Math.max(0,track.scrollWidth-innerWidth); wrap.style.height=(dist*1.1+innerHeight)+'px'; }});
+  })();
+
+  /* ---------- 9. the sound wave ---------- */
+  (function(){
+    var sec=$('.wave'); if(!sec) return;
+    var PEAKS=[.09,.38,.36,.79,.63,.61,.89,.69,.77,.66,.42,.73,.64,.71,.71,.37,.76,.65,.43,.78,.56,.56,.67,.35,.77,.65,.45,.75,.61,.54,.69,.4,1,.71,.46,.75,.57,.55,.72,.37,.77,.67,.45,.72,.68,.62,.72,.38,.74,.66,.48,.74,.65,.57,.73,.37,.76,.75,.48,.75,.58,.63,.7,.4,.83,.7,.57,.8,.62,.64,.89,.71,.8,.68,.48,.79,.63,.65,.75,.48,.79,.69,.57,.8,.63,.62,.77,.35,.64,.46,.31,.37,.23,.16,.11,.04];
+    var html=PEAKS.map(function(v){ return '<i style="height:'+Math.max(6,v*100).toFixed(0)+'%"></i>'; }).join('');
+    $$('.wv-row',sec).forEach(function(r){ r.innerHTML=html; });
+    var lit=$('.wv-lit',sec), mask=$('.wv-mask',sec), bars=$('.wv-bars',sec), BW=1, head=$('.wv-head',sec), rec=$('.wv-rec',sec), tc=$('.wv-tc',sec), btn=$('.wv-play',sec), lastS=-1;
+    if(btn&&window.__ph){ var A=window.__ph.audio;
+      btn.addEventListener('click',function(){ window.__ph.toggle(); });
+      A.addEventListener('play',function(){ btn.setAttribute('aria-pressed','true'); btn.textContent='❚❚ Pause'; });
+      A.addEventListener('pause',function(){ btn.setAttribute('aria-pressed','false'); btn.textContent='▶ Hear it'; }); }
+    if(RM) return;
+    scene(sec,function(p){
+      var t=seg(p,.06,.94);
+      var off=(1-t)*BW; mask.style.transform='translate3d('+(-off).toFixed(1)+'px,0,0)'; lit.style.transform='translate3d('+off.toFixed(1)+'px,0,0)'; head.style.transform='translate3d('+(t*BW).toFixed(1)+'px,0,0)';
+      rec.style.rotate=(t*1080).toFixed(1)+'deg';
+      var s=Math.round(t*30); if(s!==lastS){ lastS=s; tc.textContent='0:'+(s<10?'0':'')+s; }
+    },{measure:function(){ BW=bars.offsetWidth||1; }});
+  })();
+
+  /* ---------- 3. words light up as you read ---------- */
+  (function(){
+    var items=$$('.beliefs li'); if(!items.length) return;
+    var groups=items.map(function(li){
+      var ws=[];
+      $$('.b-text strong, .b-text > span',li).forEach(function(el){
+        (function walk(node){ [].slice.call(node.childNodes).forEach(function(n){
+          if(n.nodeType===3){ var f=document.createDocumentFragment(); n.textContent.split(/(\s+)/).forEach(function(part){ if(!part) return; if(/^\s+$/.test(part)){ f.appendChild(document.createTextNode(part)); return; } var w=document.createElement('span'); w.className='lw'; w.textContent=part; f.appendChild(w); ws.push(w); }); node.replaceChild(f,n); }
+          else if(n.nodeType===1) walk(n); }); })(el);
+      });
+      return {li:li,ws:ws,top:0,lit:-1};
+    });
+    if(RM){ groups.forEach(function(g){ g.ws.forEach(function(w){ w.classList.add('on'); }); }); return; }
+    T.add({measure:function(){ groups.forEach(function(g){ var r=g.li.getBoundingClientRect(); g.top=r.top+S.y; g.h=r.height; }); },frame:function(){
+      groups.forEach(function(g){
+        var y=g.top-S.y; if(y>S.vh*1.2||y+g.h<-S.vh*.5) return;
+        var p=clamp((S.vh*.88-y)/(S.vh*.5),0,1), k=Math.round(p*g.ws.length);
+        if(k===g.lit) return; var a=Math.min(k,g.lit<0?0:g.lit), b=Math.max(k,g.lit<0?g.ws.length:g.lit);
+        for(var i=a;i<b;i++) g.ws[i].classList.toggle('on',i<k); g.lit=k;
+      }); return false; }});
+  })();
+
+  /* ---------- 8. member cards stack ---------- */
+  (function(){
+    var ww=$('.wall-wrap'), wall=ww&&$('.wall',ww); if(!wall||RM) return;
+    var cards=$$('.wall > .member',wall), n=cards.length; if(n<2) return;
+    ww.classList.add('stack');
+    var lab=document.createElement('span'); lab.className='stack-n'; wall.appendChild(lab);
+    var tilt=cards.map(function(c,i){ return i?((i%2?1:-1)*(1.2+(i%3)*.9)):0; }), lastL='';
+    scene(ww,function(p){
+      var ts=cards.map(function(c,i){ return i?eo(seg(p,(i-1)/(n-1)*.92,i/(n-1)*.92)):1; });
+      var vh=S.vh;
+      cards.forEach(function(c,i){
+        var depth=0; for(var j=i+1;j<n;j++) depth+=ts[j];
+        var t=ts[i], y=(1-t)*vh*.8 - depth*14, s=1-depth*.045, r=tilt[i]*t;
+        c.style.translate='0 '+y.toFixed(1)+'px'; c.style.scale=s.toFixed(4); c.style.rotate=r.toFixed(2)+'deg';
+        c.style.zIndex=i+1;
+      });
+      var shown=1; for(var k=1;k<n;k++) if(ts[k]>.5) shown=k+1; var L=(shown<10?'0':'')+shown+' / '+(n<10?'0':'')+n;
+      if(L!==lastL){ lastL=L; lab.textContent=L; }
+    },{measure:function(){ ww.style.height=((n-1)*50+100)+'vh'; }});
+  })();
+
+  /* ---------- 4. the last headline lands from giant to normal ---------- */
+  (function(){
+    var roll=$('#credits'), big=roll&&$('.r-big',roll), dust=roll&&$('.dust-wrap',roll), stick=roll&&$('.roll-stick',roll); if(!big||RM) return;
+    var off=0;
+    scene(roll,function(p){
+      var t=eio(seg(p,0,.6)), s=3.4-2.4*t;
+      big.style.transform='translate3d(0,'+((1-t)*off).toFixed(1)+'px,0) scale('+s.toFixed(3)+')';
+      var k=eo(seg(p,.5,.85)); dust.style.opacity=k.toFixed(3); dust.style.transform='translate3d(0,'+((1-k)*40).toFixed(1)+'px,0) scale('+(.9+.1*k).toFixed(3)+')';
+    },{measure:function(){ big.style.transform=''; var sr=stick.getBoundingClientRect(), br=big.getBoundingClientRect(); off=(sr.top+sr.height/2)-(br.top+br.height/2); }});
+  })();
+
+  T.measure();
 })();
 </script>
 </body></html>
