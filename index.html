@@ -1056,12 +1056,12 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 </style>
 <style id="admit-css">
 /* DIRT card: the misty field inside the title, with an Admit one stub that tears to red; tapping it goes into the film */
-.work-card.admit{position:relative;display:grid;grid-template-columns:1fr 54px;background:#F0EEE9;color:#111;text-decoration:none;border-radius:16px;overflow:hidden;container-type:inline-size;box-shadow:0 50px 90px -40px rgba(0,0,0,.9),0 18px 30px -18px rgba(0,0,0,.4);transition:transform .45s cubic-bezier(.23,1,.32,1);-webkit-tap-highlight-color:transparent;padding:0;gap:0}
+.work-card.admit{position:relative;display:grid;grid-template-columns:1fr 54px;background:#F0EEE9;color:#111;text-decoration:none;border-radius:16px;box-shadow:0 50px 90px -40px rgba(0,0,0,.9),0 18px 30px -18px rgba(0,0,0,.4);transition:transform .45s cubic-bezier(.23,1,.32,1);-webkit-tap-highlight-color:transparent;padding:0;gap:0}
 .work-card.admit:hover{transform:translateY(-4px)}
 .work-card.admit:active{transform:scale(.985)}
 .work-card.admit:focus-visible{outline:3px solid var(--red);outline-offset:6px}
 .ad-main{display:block;padding:20px 20px 18px;min-width:0}
-.ad-cut{display:block;font-weight:900;font-size:30cqi;line-height:.78;letter-spacing:-.07em;margin-left:-.03em;background:url(still-1-m.jpg) 72% 62%/cover;-webkit-background-clip:text;background-clip:text;color:transparent;filter:grayscale(1) contrast(1.2);transition:background-position 2.6s cubic-bezier(.23,1,.32,1)}
+.ad-cut{display:block;font-weight:900;font-size:clamp(84px,24vw,150px);line-height:.78;letter-spacing:-.07em;margin-left:-.03em;background:#6d6a64 url(still-1-g.jpg) 72% 62%/cover;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;transition:background-position 2.6s cubic-bezier(.23,1,.32,1)}
 .work-card.admit:hover .ad-cut,.tt-slot.front .work-card.admit .ad-cut{background-position:96% 40%}
 .ad-by{display:block;margin-top:14px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--red);font-weight:700}
 .ad-line{display:block;margin-top:4px;font-size:15px;line-height:1.45;max-width:32ch}
@@ -1069,12 +1069,12 @@ html.d3 .t-deck .sleeve{visibility:hidden}
 .ad-facts b{color:var(--ink)}
 .ad-fest{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:600}
 .ad-fest i{width:7px;height:7px;border-radius:50%;background:var(--red)}
-.ad-stub{position:relative;border-left:2px dashed #b9b3a6;display:grid;place-items:center}
-.ad-stub::before,.ad-stub::after{content:"";position:absolute;left:-11px;width:20px;height:20px;border-radius:50%;background:#1a1a1a}
+.ad-stub{position:relative;border-left:2px dashed #b9b3a6;display:grid;place-items:center;border-radius:0 16px 16px 0}
+.ad-stub::before,.ad-stub::after{content:"";position:absolute;z-index:2;left:-11px;width:20px;height:20px;border-radius:50%;background:#1a1a1a}
 .ad-stub::before{top:-10px}.ad-stub::after{bottom:-10px}
 .ad-adm,.ad-tear > span{writing-mode:vertical-rl;transform:rotate(180deg);font:800 11px var(--sans);letter-spacing:.22em;text-transform:uppercase;white-space:nowrap}
 .ad-adm em{font-style:normal;color:var(--red)}
-.ad-tear{position:absolute;inset:0;background:var(--red);color:#111;display:grid;place-items:center;clip-path:inset(100% 0 0 0);transition:clip-path .45s cubic-bezier(.77,0,.175,1)}
+.ad-tear{position:absolute;inset:0;border-radius:0 16px 16px 0;background:var(--red);color:#111;display:grid;place-items:center;clip-path:inset(100% 0 0 0);transition:clip-path .45s cubic-bezier(.77,0,.175,1)}
 .work-card.admit:hover .ad-tear,.work-card.admit:focus-visible .ad-tear{clip-path:inset(0 0 0 0)}
 @media (hover:none){ .ad-tear{clip-path:inset(0 0 0 0)} }
 .tt-slot:has(.admit){background:none;padding:0;box-shadow:none;border-radius:16px}
