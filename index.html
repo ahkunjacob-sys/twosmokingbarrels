@@ -817,7 +817,7 @@ html[data-mode="sound"] #ph-card{order:-1}
 <style id="more-css">
 /* ===== Motion layer 2: the page behaves like it is being filmed ===== */
 /* scroll progress, a strip of film along the top */
-.reelbar{will-change:transform;position:fixed;left:0;top:0;right:0;height:4px;z-index:120;pointer-events:none;transform-origin:0 50%;transform:scaleX(0);background:var(--red)}
+.reelbar{position:fixed;left:0;top:0;right:0;height:4px;z-index:120;pointer-events:none;background:var(--red);clip-path:inset(0 100% 0 0);contain:strict}
 .reelbar::after{content:"";position:absolute;inset:1px 0;background:repeating-linear-gradient(90deg,transparent 0 6px,rgba(17,17,17,.55) 6px 9px)}
 
 /* timecode + REC */
@@ -1098,9 +1098,9 @@ html.d3 .t-deck .sleeve{visibility:hidden}
    So on phones the stage itself is the one layer, and everything inside paints into it. */
 /* On phones the stage is pinned with position:fixed instead of sticky. iPhone Safari re-places sticky boxes a frame late whenever
    the page changes under them, which made the whole stage shiver by a couple of pixels; fixed boxes stay put (like the REC badge). */
-.tt-flat .tt-stick{position:absolute;top:0;left:0;right:0;height:100vh;height:100svh}
-.tt-flat.tt-pin .tt-stick{position:fixed;top:0;bottom:auto}
-.tt-flat.tt-past .tt-stick{top:auto;bottom:0}
+.tt-fx .tt-stick{position:absolute;top:0;left:var(--ttl,0);right:var(--ttr,0);width:auto;margin-left:0;height:100vh;height:100svh}
+.tt-fx.tt-pin .tt-stick{position:fixed;top:0;bottom:auto;left:0;right:0}
+.tt-fx.tt-past .tt-stick{top:auto;bottom:0}
 .tt-stick{touch-action:pan-y}
 .tt-flat .tt-slot{backface-visibility:visible;-webkit-backface-visibility:visible;left:0}
 .tt-flat .tt-ring,.tt-flat .tt-slot,.tt-flat .tt-bg,.tt-flat .tt-title span,.tt-flat .tt-light,.tt-flat .tt-slot *{will-change:auto!important}
@@ -2362,7 +2362,7 @@ window.__LITE=!!(window.matchMedia&&matchMedia('(hover:none),(pointer:coarse),(m
 
   /* ---------- 1. film strip progress bar ---------- */
   var bar=document.createElement('div'); bar.className='reelbar'; bar.setAttribute('aria-hidden','true'); document.body.appendChild(bar);
-  subs.push({frame:function(){ bar.style.transform='scaleX('+clamp(S.y/S.doc,0,1)+')'; }});
+  var bw=0, lastPx=-1; subs.push({measure:function(){ bw=document.documentElement.clientWidth; lastPx=-1; },frame:function(){ var dpr=window.devicePixelRatio||1, px=Math.round(clamp(S.y/S.doc,0,1)*bw*dpr)/dpr; if(px===lastPx) return; lastPx=px; bar.style.clipPath='inset(0 '+(bw-px)+'px 0 0)'; }});
 
   /* ---------- 2. timecode + REC (tap it to shoot in black and white) ---------- */
   var tc=document.createElement('button'); tc.type='button'; tc.className='tc'; tc.dataset.cursor='Action';
@@ -2649,14 +2649,15 @@ window.__LITE=!!(window.matchMedia&&matchMedia('(hover:none),(pointer:coarse),(m
   grid.parentNode.insertBefore(tt,grid);
   var W=500,R=250,top=0,H=1,SEG=1,lastA=1e9,front=-1, btns=[].slice.call(nav.children);
   // phones get a flat, 2D version of the turntable: smoother, and it draws correctly in every phone browser
-  var FLAT=!!window.__LITE; if(FLAT) tt.classList.add('tt-flat');
+  var FLAT=!!window.__LITE; if(FLAT) tt.classList.add('tt-flat'); tt.classList.add('tt-fx');
   function measure(){
     W=Math.min(innerWidth<760?innerWidth*.78:540,540); R=W*(innerWidth<760?1.75:1.8);
     ring.style.width=W+'px'; var mh=0;
     slots.forEach(function(s){ s.style.width=W+'px'; s.__h=s.offsetHeight; mh=Math.max(mh,s.__h); });
     var ph=innerWidth<760, avail=innerHeight-(ph?190:270); var sc=mh>avail?avail/mh:1; ring.style.height=mh+'px'; ring.dataset.sc=sc; ring.style.transformOrigin=ph?'50% 0':'50% 50%'; ring.style.marginBottom=ph?(-(1-sc)*mh)+'px':'';
-    SEG=innerHeight*.75; tt.style.height=(innerHeight+SEG*(n-1))+'px';
-    var r=tt.getBoundingClientRect(); top=r.top+window.scrollY; H=tt.offsetHeight-innerHeight; lastA=1e9;
+    var VH=document.documentElement.clientHeight||innerHeight; SEG=VH*.75; tt.style.height=(VH+SEG*(n-1))+'px';
+    var r=tt.getBoundingClientRect(), cw=document.documentElement.clientWidth; top=r.top+window.scrollY; H=tt.offsetHeight-VH; lastA=1e9;
+    tt.style.setProperty('--ttl',(-r.left)+'px'); tt.style.setProperty('--ttr',(-(cw-r.right))+'px');
   }
   function angleFor(p){ var x=p*(n-1), i=Math.min(n-2,Math.floor(x)), t=x-i; if(x>=n-1){ i=n-1; t=0; }
     var e=t<.12?0:t>.88?1:(function(u){ return u*u*(3-2*u); })((t-.12)/.76); return (i+e)*step; }
@@ -2688,7 +2689,7 @@ window.__LITE=!!(window.matchMedia&&matchMedia('(hover:none),(pointer:coarse),(m
   var cur=null;
   var pin=0;
   T.add({measure:measure,frame:function(dt){ var y=T.S.y;
-    if(FLAT){ var ps=y<top?0:(y>top+H?2:1); if(ps!==pin){ pin=ps; tt.classList.toggle('tt-pin',ps===1); tt.classList.toggle('tt-past',ps===2); } }
+    { var ps=y<top?0:(y>top+H?2:1); if(ps!==pin){ pin=ps; tt.classList.toggle('tt-pin',ps===1); tt.classList.toggle('tt-past',ps===2); } }
     if(y<top-T.S.vh||y>top+H+T.S.vh){ cur=null; return false; }
     var target=angleFor(Math.max(0,Math.min(1,(y-top)/Math.max(1,H))));
     if(cur===null) cur=target; else { cur+=(target-cur)*(1-Math.exp(-(dt||.016)*12)); if(Math.abs(target-cur)<.03) cur=target; }
