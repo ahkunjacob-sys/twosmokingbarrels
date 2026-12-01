@@ -1665,7 +1665,7 @@ html.film .secnav,html.menu-open .secnav{display:none}
   <section class="roll" id="credits" aria-label="Two Smoking Barrels">
     <div class="roll-stick">
       <div class="roll-list">
-        <div class="dust-wrap" aria-hidden="true"><canvas class="dust" id="dust"></canvas><span class="dust-hint"><span class="k-desk">Move through it</span><span class="k-touch">Touch it</span></span></div>
+        <div class="dust-wrap" aria-hidden="true"><canvas class="dust" id="dust"></canvas><span class="dust-hint"><span class="k-desk">Move through it</span><span class="k-touch">Swipe through it</span></span></div>
         <p class="r-big">Picture <em>+</em> sound,<br>made together.</p>
       </div>
     </div>
@@ -2641,12 +2641,11 @@ window.__LITE=!!(window.matchMedia&&matchMedia('(hover:none),(pointer:coarse),(m
       cv.addEventListener('pointerleave',function(){ pin=false; mx=my=-9999; go(); });
       cv.addEventListener('click',function(e){ if(suppress){ suppress=false; return; } burst(e.clientX,e.clientY); });
       // phones: scrolling up or down leaves it alone, a sideways swipe turns it, a tap blows it apart
-      var tsx=0,tsy=0,tmode=0;
-      cv.addEventListener('touchstart',function(e){ var t=e.touches[0]; tsx=t.clientX; tsy=t.clientY; tmode=0; },{passive:true});
-      cv.addEventListener('touchmove',function(e){ var t=e.touches[0], dx=t.clientX-tsx, dy=t.clientY-tsy;
-        if(!tmode&&Math.abs(dx)+Math.abs(dy)>8){ tmode=Math.abs(dy)>Math.abs(dx)?1:2; if(tmode===2) turnStart(tsx,tsy); }
-        if(tmode===2) turnMove(t.clientX,tsy+(t.clientY-tsy)*.3); },{passive:true});
-      cv.addEventListener('touchend',function(){ if(tmode===2){ turnEnd(); suppress=true; setTimeout(function(){ suppress=false; },350); } },{passive:true});
+      // on a phone the finger is the cursor: wherever it touches or slides, the dust scatters (the page still scrolls)
+      function finger(e){ var t=e.touches[0]; if(!t) return; at(t.clientX,t.clientY); pin=true; lastMove=performance.now(); go(); }
+      cv.addEventListener('touchstart',finger,{passive:true});
+      cv.addEventListener('touchmove',finger,{passive:true});
+      cv.addEventListener('touchend',function(){ lastMove=performance.now(); go(); },{passive:true});
       // the canvas only exists for the compositor while it is near the screen
       if('IntersectionObserver' in window) new IntersectionObserver(function(es){ inView=es[0].isIntersecting; cv.style.visibility=inView?'':'hidden'; if(inView&&!settled) go(); },{rootMargin:'300px'}).observe(dw); else inView=true;
       build();
