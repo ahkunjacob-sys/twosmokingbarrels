@@ -1223,6 +1223,13 @@ html.film .secnav,html.menu-open .secnav{display:none}
       <circle cx="50" cy="50" r="6" fill="#000"/>
       <circle cx="55" cy="45" r="2.6" fill="#fff"/>
     </mask>
+    <mask id="m-ledger" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <circle cx="50" cy="50" r="50" fill="#fff"/>
+      <rect x="25" y="54" width="12" height="18" fill="#000"/>
+      <rect x="44" y="42" width="12" height="30" fill="#000"/>
+      <rect x="63" y="28" width="12" height="44" fill="#000"/>
+      <rect x="22" y="74" width="56" height="4" fill="#000"/>
+    </mask>
     <mask id="m-masks" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
       <circle cx="50" cy="50" r="50" fill="#fff"/>
       <g transform="translate(60 52) rotate(16) translate(-18 -24)">
@@ -1274,7 +1281,8 @@ html.film .secnav,html.menu-open .secnav{display:none}
   </symbol>
   <symbol id="aperture" viewBox="0 0 100 100"><rect width="100" height="100" fill="currentColor" mask="url(#m-aperture)"/></symbol>
   <symbol id="camera" viewBox="0 0 100 100"><rect width="100" height="100" fill="currentColor" mask="url(#m-camera)"/></symbol>
-  <symbol id="eye" viewBox="0 0 100 100"><rect width="100" height="100" fill="currentColor" mask="url(#m-eye)"/></symbol>
+  <symbol id="ledger" viewBox="0 0 100 100"><rect width="100" height="100" fill="currentColor" mask="url(#m-ledger)"/></symbol>
+<symbol id="eye" viewBox="0 0 100 100"><rect width="100" height="100" fill="currentColor" mask="url(#m-eye)"/></symbol>
   <symbol id="masks2" viewBox="0 0 100 100"><rect width="100" height="100" fill="currentColor" mask="url(#m-masks2)"/></symbol>
   <symbol id="masks" viewBox="0 0 100 100"><rect width="100" height="100" fill="currentColor" mask="url(#m-masks)"/></symbol>
   <symbol id="clap" viewBox="0 0 100 100"><rect width="100" height="100" fill="currentColor" mask="url(#m-clap)"/></symbol>
@@ -1562,7 +1570,7 @@ html.film .secnav,html.menu-open .secnav{display:none}
 
   <section>
     <div class="wrap count">
-      <div class="big num" id="member-count" aria-hidden="true">06</div>
+      <div class="big num" id="member-count" aria-hidden="true">07</div>
       <div>
         <div class="seats" aria-hidden="true">
           <svg><use href="#reel"/></svg>
@@ -1573,7 +1581,7 @@ html.film .secnav,html.menu-open .secnav{display:none}
           <svg><use href="#masks2"/></svg>
           <svg class="seat"><use href="#seat"/></svg>
         </div>
-        <h2><span id="member-words">Six members</span> today. The next number is yours.</h2>
+        <h2><span id="member-words">Seven members</span> today. The next number is yours.</h2>
         <p>Every person who joins gets the next number. It is how we will watch this grow from two barrels into a movement.</p>
       </div>
     </div>
@@ -1604,9 +1612,13 @@ html.film .secnav,html.menu-open .secnav{display:none}
           <div class="m-top"><span class="m-num num">06</span><svg class="m-glyph" viewBox="0 0 100 100" aria-hidden="true"><use href="#masks2"/></svg></div>
           <div class="m-name"><strong>Anson Jinmon</strong><span>Actor</span></div>
         </li>
+        <li class="member" data-credits="" data-since="Joined December 2026">
+          <div class="m-top"><span class="m-num num">07</span><svg class="m-glyph" viewBox="0 0 100 100" aria-hidden="true"><use href="#ledger"/></svg></div>
+          <div class="m-name"><strong>Inshaf</strong><span>Production Finance Analyst</span></div>
+        </li>
         <li class="member open" id="you-card">
           <div class="you">
-            <div class="m-top"><span class="m-num num" id="member-next">07</span><svg class="m-glyph seat" id="you-glyph" viewBox="0 0 100 100" aria-hidden="true"><use href="#seat"/></svg></div>
+            <div class="m-top"><span class="m-num num" id="member-next">08</span><svg class="m-glyph seat" id="you-glyph" viewBox="0 0 100 100" aria-hidden="true"><use href="#seat"/></svg></div>
             <div class="m-name">
               <label class="vh" for="you-name">Your name</label>
               <input class="you-name" id="you-name" type="text" aria-label="Your name" placeholder="Your name here" autocomplete="name" maxlength="36" spellcheck="false">
@@ -1615,7 +1627,7 @@ html.film .secnav,html.menu-open .secnav{display:none}
                 <option value="">Any craft</option>
                 <option>Directing</option><option>Acting</option><option>Writing</option><option>Cinematography</option><option>Photography</option><option>Editing</option><option>Music and composing</option><option>Sound design</option><option>Production</option><option>Art and design</option><option>Something else</option>
               </select>
-              <a class="you-go" id="you-go" href="https://tally.so/r/GeK9DQ" target="_blank" rel="noopener" data-cursor="Join">Take seat <span class="you-n">07</span> →</a>
+              <a class="you-go" id="you-go" href="https://tally.so/r/GeK9DQ" target="_blank" rel="noopener" data-cursor="Join">Take seat <span class="you-n">08</span> →</a>
             </div>
           </div>
         </li>
@@ -1628,7 +1640,7 @@ html.film .secnav,html.menu-open .secnav{display:none}
       <h2>Open for collaboration.</h2>
       <div class="crafts" id="crafts" aria-label="Pick your craft"></div>
       <a class="join-cta" href="https://tally.so/r/GeK9DQ" target="_blank" rel="noopener" data-cursor="Join">
-        <span class="jc-num num">07</span>
+        <span class="jc-num num">08</span>
         <span class="jc-body"><strong>Join the movement</strong><span>Tell us your name, your craft, show us your work and what you want to make with us. Two minutes.</span></span>
         <span class="jc-arrow" aria-hidden="true">→</span>
       </a>
@@ -1671,9 +1683,9 @@ html.film .secnav,html.menu-open .secnav{display:none}
     </div>
   </section>
 </main>
-<a class="joinbar" id="joinbar" href="https://tally.so/r/GeK9DQ" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><span class="jb-num num">07</span><span class="jb-txt">Join the movement</span><span aria-hidden="true">→</span></a>
+<a class="joinbar" id="joinbar" href="https://tally.so/r/GeK9DQ" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><span class="jb-num num">08</span><span class="jb-txt">Join the movement</span><span aria-hidden="true">→</span></a>
 <script>
-/* craft rows: each slides sideways at its own speed as the section passes; tap one to take seat 07 as that craft */
+/* craft rows: each slides sideways at its own speed as the section passes; tap one to take the next seat as that craft */
 (function(){
   var box=document.getElementById('crafts'); if(!box) return;
   var C=[['Directing','Directing','a director'],['Acting','Acting','an actor'],['Writing','Writing','a writer'],['Cinematography','Cinematography','a cinematographer'],['Photography','Photography','a photographer'],['Editing','Editing','an editor'],['Music','Music and composing','a composer'],['Sound design','Sound design','a sound designer'],['Production','Production','a producer'],['Art and design','Art and design','an artist']];
@@ -1682,7 +1694,7 @@ html.film .secnav,html.menu-open .secnav{display:none}
     var b=document.createElement('button'); b.type='button'; b.className='cr-row'; b.setAttribute('aria-expanded','false'); b.setAttribute('aria-controls','cr-'+i);
     b.innerHTML='<span class="cr-trk" aria-hidden="true"><span>'+c[0]+'</span></span><span class="vh">'+c[0]+'</span>';
     var info=document.createElement('div'); info.className='cr-info'; info.id='cr-'+i;
-    info.innerHTML='<div><div class="cr-in"><p>There is a seat here for '+c[2]+'. Bring your work and what you want to make.</p><button type="button" class="cr-go">Take seat <b>07</b> as '+c[2]+' →</button></div></div>';
+    info.innerHTML='<div><div class="cr-in"><p>There is a seat here for '+c[2]+'. Bring your work and what you want to make.</p><button type="button" class="cr-go">Take seat <b>'+((document.getElementById('member-next')||{}).textContent||'08')+'</b> as '+c[2]+' →</button></div></div>';
     b.addEventListener('click',function(){ var open=b.getAttribute('aria-expanded')!=='true'; rows.forEach(function(r){ r.b.setAttribute('aria-expanded','false'); }); if(open) b.setAttribute('aria-expanded','true'); paint(); });
     info.querySelector('.cr-go').addEventListener('click',function(){
       var sel=document.getElementById('you-craft'), card=document.getElementById('you-card');
@@ -1733,7 +1745,7 @@ html.film .secnav,html.menu-open .secnav{display:none}
         <div class="lockup-label">Film and Music Atelier</div>
       </div>
     </div>
-    <span class="foot-lines"><span class="fl">Founded by Roddick Vincent and Ricky Reji</span> <span class="fl"><span class="num" id="member-foot">Members: 06</span> · <a class="foot-mail" href="mailto:hello@twosmokingbarrels.co">hello@twosmokingbarrels.co</a></span> <span class="fl egg-hint"><span class="k-desk">Type <kbd>ACTION</kbd></span><span class="k-touch">Tap REC</span> for film mode</span></span>
+    <span class="foot-lines"><span class="fl">Founded by Roddick Vincent and Ricky Reji</span> <span class="fl"><span class="num" id="member-foot">Members: 07</span> · <a class="foot-mail" href="mailto:hello@twosmokingbarrels.co">hello@twosmokingbarrels.co</a></span> <span class="fl egg-hint"><span class="k-desk">Type <kbd>ACTION</kbd></span><span class="k-touch">Tap REC</span> for film mode</span></span>
   </div>
 </footer>
 
@@ -2261,7 +2273,7 @@ window.__LITE=!!(window.matchMedia&&matchMedia('(hover:none),(pointer:coarse),(m
   (function(){
     var card=$('#you-card'), inp=$('#you-name'), sel=$('#you-craft'), go=$('#you-go'), use=$('#you-glyph use'), glyph=$('#you-glyph');
     if(!card||!inp||!sel||!go) return;
-    var nn=$('#member-next'), n=nn?nn.textContent:'07'; $$('.you-n',card).forEach(function(s){ s.textContent=n; });
+    var nn=$('#member-next'), n=nn?nn.textContent:'08'; $$('.you-n',card).forEach(function(s){ s.textContent=n; });
     var sym={'Directing':'#reel','Production':'#reel','Acting':'#masks','Music and composing':'#record','Sound design':'#record','Photography':'#aperture','Art and design':'#aperture','Cinematography':'#camera','Editing':'#camera'};
     var base='https://tally.so/r/GeK9DQ', curSym='#seat';
     function update(){
