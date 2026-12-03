@@ -377,7 +377,7 @@ button.t-play:focus-visible,.t-bar:focus-visible,.t-yt:focus-visible{outline:3px
   svg.o,svg.deck,svg.glyph,svg.t-deck,#dirt-art,.dirt-stage .work-art,.geo .work-art svg,.m-glyph,.count .seats svg,.ticker-track,.strip-track,.eq,.ty-sl{will-change:transform}
   /* effects fire mid-scroll, so only transform/opacity animate; colours and shadows switch in one step */
   .member,.join-cta,.work-card,.work-card .work-art,.dirt-stage .work-art,.beliefs li,.work-open .open-box,.make div h3,.t-play,.count .seat,.count .big,.join h2,.jc-num,.member .m-name span,.member .m-glyph,.member .m-num{transition-property:transform,opacity!important}
-  .count.live .big,.join.live h2{letter-spacing:normal}
+  .count.live .big{letter-spacing:normal}
   .count.live .seat{scale:1}
   .df-syn .w{opacity:1!important;animation:none!important}
   .df-bg img{animation:none!important}
@@ -533,8 +533,6 @@ html.leader-on{overflow:hidden}
 .count:hover .seat{color:var(--red);scale:1.15}
 .big{transition:letter-spacing .7s cubic-bezier(.22,1,.36,1)}
 .count:hover .big{letter-spacing:-0.02em}
-.join h2{transition:letter-spacing .7s cubic-bezier(.22,1,.36,1)}
-.join:hover h2{letter-spacing:-0.02em}
 /* touch devices: hover effects play when in view */
 @media (hover:none){
 .half.live .record-spin{animation-play-state:running}
@@ -583,7 +581,6 @@ li.live .g-credit circle:nth-child(5){transition-delay:.24s}
 .make div.live h3{transform:translateX(6px);color:var(--red)}
 .count.live .seat{color:var(--red);scale:1.15}
 .count.live .big{letter-spacing:-0.02em}
-.join.live h2{letter-spacing:-0.02em}
 }
 /* phones: more air, calmer motion */
 @media (max-width:600px){
@@ -835,6 +832,8 @@ html.film .tc{background:#F0EEE9;color:#111}
 /* subtitle-style headlines */
 .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
 .wi{display:inline-block}
+/* "Open for collaboration." settles onto two lines as you arrive: the last word glides down into room kept for it */
+.join h2.two .w:last-child{display:block;width:max-content}
 .rv .split:not(.in) .wi{translate:0 110%}
 .rv .sec-head:not(.in) .rule{transform:scaleX(0)}
 .sec-head .rule{transform-origin:0 50%;transition:transform .9s var(--ease-out)}
@@ -3112,6 +3111,38 @@ window.__LITE=!!(window.matchMedia&&matchMedia('(hover:none),(pointer:coarse),(m
   if(!('vibrate' in navigator)) return; var touch=false;
   document.addEventListener('pointerdown',function(e){ touch=e.pointerType==='touch'; },{passive:true});
   document.addEventListener('click',function(e){ if(!touch) return; var b=e.target.closest&&e.target.closest('.btn,.tt-nav button,.work-card,.joinbar,.join-cta,.you-go,.play,.t-play,.mode,.m-btn,.member a,.lb-nav'); if(b){ try{ navigator.vibrate(8); }catch(_){} } },true);
+})();
+</script>
+<script id="join-two-js">
+(function(){
+  var h=document.querySelector('#collaborate h2'); if(!h||!h.querySelector('.w')) return;
+  var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var armed=false, on=false;
+  function ws(){ return [].slice.call(h.querySelectorAll('.w')); }
+  function layout(){
+    ws().forEach(function(w){ (w._a||[]).forEach(function(x){ x.cancel(); }); w._a=null; });
+    h.style.minHeight=''; h.classList.remove('two'); var one=h.offsetHeight;
+    h.classList.add('two'); var two=h.offsetHeight; h.classList.remove('two');
+    armed=two>one*1.4; // only where the line fits on one row; phones already show two lines
+    if(armed){ h.style.minHeight=two+'px'; if(on) h.classList.add('two'); }
+  }
+  function set(v){
+    if(v===on) return; on=v; if(!armed) return;
+    var list=ws(), first=list.map(function(w){ return w.getBoundingClientRect(); });
+    list.forEach(function(w){ (w._a||[]).forEach(function(x){ x.cancel(); }); w._a=null; });
+    h.classList.toggle('two',on);
+    list.forEach(function(w,i){ var r=w.getBoundingClientRect(), dx=first[i].left-r.left, dy=first[i].top-r.top;
+      if(RM||(Math.abs(dx)<.5&&Math.abs(dy)<.5)) return;
+      // the word leaves its line first, then glides across, so it never runs over its neighbours
+      var lead=on?{translate:['0 '+dy+'px','0 0']}:{transform:['translateX('+dx+'px)','none']},
+          follow=on?{transform:['translateX('+dx+'px)','none']}:{translate:['0 '+dy+'px','0 0']};
+      w._a=[w.animate(lead,{duration:850,easing:'cubic-bezier(.33,0,.15,1)'}),w.animate(follow,{duration:1200,easing:'cubic-bezier(.65,0,.35,1)'})]; });
+  }
+  layout();
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(layout);
+  var t; addEventListener('resize',function(){ clearTimeout(t); t=setTimeout(layout,150); });
+  if('IntersectionObserver' in window) new IntersectionObserver(function(es){ var e=es[0];
+    set(e.isIntersecting || e.boundingClientRect.top<0); },{rootMargin:'0px 0px -38% 0px'}).observe(h);
 })();
 </script>
 </body></html>
