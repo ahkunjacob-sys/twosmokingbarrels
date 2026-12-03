@@ -819,16 +819,6 @@ html[data-mode="sound"] #ph-card{order:-1}
 .reelbar::after{content:"";position:absolute;inset:1px 0;background:repeating-linear-gradient(90deg,transparent 0 6px,rgba(17,17,17,.55) 6px 9px)}
 
 /* timecode + REC */
-.tc{will-change:transform;position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:110;display:inline-flex;align-items:center;gap:8px;padding:7px 11px 7px 9px;background:#111;color:#F0EEE9;border:0;font:600 12px/1 var(--sans);letter-spacing:.06em;font-variant-numeric:tabular-nums;cursor:pointer;transition:transform .45s var(--ease-out),opacity .5s;box-shadow:3px 3px 0 var(--red)}
-.tc:active{transform:scale(.97)}
-.tc .rec{will-change:opacity;width:8px;height:8px;border-radius:50%;background:var(--red);animation:recb 1s steps(1) infinite}
-.tc b{font-weight:800}
-.tc .tc-t{display:inline-block;width:11ch;contain:strict;height:1em}
-.tc{contain:layout paint}
-@keyframes recb{50%{opacity:.15}}
-html.film .tc{background:#F0EEE9;color:#111}
-@media (max-width:600px){ .tc{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 70px);left:14px;font-size:11px;padding:6px 9px 6px 8px} }
-@media (prefers-reduced-motion:reduce){ .tc .rec{animation:none} }
 
 /* subtitle-style headlines */
 .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
@@ -2433,26 +2423,11 @@ window.__LITE=!!(window.matchMedia&&matchMedia('(hover:none),(pointer:coarse),(m
   var bar=document.createElement('div'); bar.className='reelbar'; bar.setAttribute('aria-hidden','true'); document.body.appendChild(bar);
   var bw=0, lastPx=-1; subs.push({measure:function(){ bw=document.documentElement.clientWidth; lastPx=-1; },frame:function(){ var dpr=window.devicePixelRatio||1, px=Math.round(clamp(S.y/S.doc,0,1)*bw*dpr)/dpr; if(px===lastPx) return; lastPx=px; bar.style.clipPath='inset(0 '+(bw-px)+'px 0 0)'; }});
 
-  /* ---------- 2. timecode + REC (tap it to shoot in black and white) ---------- */
-  var tc=document.createElement('button'); tc.type='button'; tc.className='tc'; tc.dataset.cursor='Action';
-  tc.setAttribute('aria-label','Film mode: switch the site to black and white'); tc.setAttribute('aria-pressed','false');
-  tc.innerHTML='<i class="rec" aria-hidden="true"></i><b aria-hidden="true">REC</b><span class="tc-t" aria-hidden="true">00:00:00:00</span>';
-  document.body.appendChild(tc);
-  var tcT=$('.tc-t',tc), lastTC='';
-  function p2(n){ return n<10?'0'+n:''+n; }
-  var tcLast=0;
-  subs.push({frame:function(){
-    var now=performance.now(); if(now-tcLast<(window.__LITE?300:90)) return; tcLast=now;
-    var frames=Math.floor(S.y/8.5), f=frames%24, s=Math.floor(frames/24), txt='00:'+p2(Math.floor(s/60)%60)+':'+p2(s%60)+':'+p2(f);
-    if(txt!==lastTC){ lastTC=txt; tcT.textContent=txt; }
-  }});
-
   /* ---------- 3. ACTION / CUT ---------- */
   var fx=document.createElement('div'); fx.className='filmfx'; fx.setAttribute('aria-hidden','true'); fx.innerHTML='<div class="bw"></div><div class="grain"></div><div class="vig"></div><div class="scratch"></div>'; document.body.appendChild(fx);
   var toast=document.createElement('div'); toast.className='slate-toast'; toast.setAttribute('aria-live','polite'); document.body.appendChild(toast);
   function say(t){ toast.textContent=t; if(!canWA||RM){ return; } toast.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.8)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.18},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.7},{opacity:0,transform:'translate(-50%,-50%) scale(1.04)'}],{duration:1000,easing:EASE}); }
-  function film(on){ root.classList.toggle('film',on); tc.setAttribute('aria-pressed',on?'true':'false'); say(on?'ACTION':'CUT'); }
-  tc.addEventListener('click',function(){ film(!root.classList.contains('film')); });
+  function film(on){ root.classList.toggle('film',on); say(on?'ACTION':'CUT'); }
   var buf='';
   document.addEventListener('keydown',function(e){
     var t=e.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
