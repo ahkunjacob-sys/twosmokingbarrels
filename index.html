@@ -377,7 +377,6 @@ button.t-play:focus-visible,.t-bar:focus-visible,.t-yt:focus-visible{outline:3px
   svg.o,svg.deck,svg.glyph,svg.t-deck,#dirt-art,.dirt-stage .work-art,.geo .work-art svg,.m-glyph,.count .seats svg,.ticker-track,.strip-track,.eq,.ty-sl{will-change:transform}
   /* effects fire mid-scroll, so only transform/opacity animate; colours and shadows switch in one step */
   .member,.join-cta,.work-card,.work-card .work-art,.dirt-stage .work-art,.beliefs li,.work-open .open-box,.make div h3,.t-play,.count .seat,.count .big,.join h2,.jc-num,.member .m-name span,.member .m-glyph,.member .m-num{transition-property:transform,opacity!important}
-  .count.live .big{letter-spacing:normal}
   .count.live .seat{scale:1}
   .df-syn .w{opacity:1!important;animation:none!important}
   .df-bg img{animation:none!important}
@@ -580,7 +579,6 @@ li.live .g-credit circle:nth-child(5){transition-delay:.24s}
 .make div.live::before{transform:scaleX(1)}
 .make div.live h3{transform:translateX(6px);color:var(--red)}
 .count.live .seat{color:var(--red);scale:1.15}
-.count.live .big{letter-spacing:-0.02em}
 }
 /* phones: more air, calmer motion */
 @media (max-width:600px){
@@ -856,7 +854,9 @@ html.film .tc{background:#F0EEE9;color:#111}
 @media (max-width:600px){ .torch{--tw:300px;--th:170px;width:1100px;height:1100px;margin:-550px 0 0 -550px} }
 
 /* count-up */
-.big .dg{display:inline-block}
+.big .od{display:inline-block;height:1em;margin-block:-.1em;overflow:hidden;vertical-align:top;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+.big .od-s{display:block;will-change:transform}
+.big .od-s span{display:block;height:1em;line-height:1em;text-align:center}
 .count .seats svg.pop{animation:seatpop .5s var(--ease-out) both}
 @keyframes seatpop{from{opacity:0;transform:translateY(14px) scale(.6)}}
 .count .seats svg.seat.waiting{animation:seatwait 1.6s ease-in-out infinite}
@@ -2541,20 +2541,36 @@ window.__LITE=!!(window.matchMedia&&matchMedia('(hover:none),(pointer:coarse),(m
     m();
   })();
 
-  /* ---------- 8. member count rolls up like a counter ---------- */
+  /* ---------- 8. member count rolls up like an odometer: one continuous, eased turn of the wheel ---------- */
   (function(){
     var big=$('#member-count'), sec=big&&big.closest('.count'); if(!big||!sec||!('IntersectionObserver' in window)) return;
     var target=parseInt(big.textContent,10)||0, seats=$$('.seats svg',sec);
-    function pad(x){ return x<10?'0'+x:''+x; }
-    if(RM){ return; }
-    big.textContent='00'; seats.forEach(function(s){ s.style.opacity='0'; });
+    if(RM||!canWA||!target) return;
+    var txt=big.textContent.trim(), n=txt.length, strips=[];
+    big.textContent='';
+    for(var d=0; d<n; d++){
+      var win=document.createElement('span'); win.className='od';
+      var st=document.createElement('span'); st.className='od-s';
+      var place=Math.pow(10,n-1-d), html='';
+      if(Math.floor(target/place)%10===0&&place>1){ big.appendChild(document.createTextNode('0')); continue; } // a digit that never changes stays still
+      for(var i=0;i<=target;i++) html+='<span>'+(Math.floor(i/place)%10)+'</span>';
+      st.innerHTML=html; win.appendChild(st); big.appendChild(win); strips.push(st);
+    }
+    seats.forEach(function(s){ s.style.opacity='0'; });
+    function pop(s){ s.style.opacity=''; s.classList.add('pop'); }
     var io=new IntersectionObserver(function(es){ if(!es[0].isIntersecting) return; io.disconnect();
-      var i=0; (function tick(){
-        big.textContent=pad(i);
-        if(canWA) big.animate([{transform:'translateY(-14%)',opacity:.5},{transform:'none',opacity:1}],{duration:160,easing:EASE});
-        var s=seats[i]; if(s&&i<seats.length){ s.style.opacity=''; s.classList.add('pop'); }
-        if(i<target){ i++; setTimeout(tick,110+i*18); }
-        else { seats.slice(i).forEach(function(s,j){ setTimeout(function(){ s.style.opacity=''; s.classList.add('pop'); if(s.classList.contains('seat')) setTimeout(function(){ s.classList.remove('pop'); s.classList.add('waiting'); },500); },120+j*90); }); }
+      var dur=1500+target*90, anims=strips.map(function(st){
+        return st.animate([{transform:'translateY(0)'},{transform:'translateY(-'+(target/(target+1)*100)+'%)'}],{duration:dur,easing:'cubic-bezier(.45,0,.15,1)',fill:'forwards'}); });
+      var shown=0, k=strips[0];
+      (function watch(){
+        var m=getComputedStyle(k).transform, ty=0; if(m&&m!=='none'){ var v=m.split(','); ty=parseFloat(v[5]||v[13]||0); }
+        var at=Math.min(target,Math.round(-ty/(k.offsetHeight/(target+1))));
+        while(shown<at&&shown<seats.length){ pop(seats[shown]); shown++; }
+        if(anims[0].playState!=='finished') requestAnimationFrame(watch);
+        else {
+          while(shown<target&&shown<seats.length){ pop(seats[shown]); shown++; }
+          seats.slice(shown).forEach(function(s,j){ setTimeout(function(){ pop(s); if(s.classList.contains('seat')) setTimeout(function(){ s.classList.remove('pop'); s.classList.add('waiting'); },500); },160+j*120); });
+        }
       })();
     },{threshold:.35});
     io.observe(sec);
